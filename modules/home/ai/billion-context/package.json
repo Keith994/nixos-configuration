@@ -1,0 +1,8 @@
+{
+  "name": "billion-context-env",
+  "private": true,
+  "version": "0.1.213",
+  "dependencies": {
+    "billion-context": "0.1.213"
+  }
+}
