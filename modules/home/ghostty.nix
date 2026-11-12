@@ -1,9 +1,13 @@
-{ config, ... }:
+{ config, pkgsUnstable, ... }:
 
 {
   programs.ghostty = {
     enable = true;
     enableZshIntegration = true;
+    # 26.05 分支的 ghostty 还钉在 1.3.1（nixos-26.05 上也是），1.4.0 只在 unstable 里。
+    # 这里只借 unstable 的**发布版**包，不是第 6 条那个黑屏的 nightly tip；构建走 unstable
+    # 那套 GTK/zig 依赖，不碰系统 nixpkgs。
+    package = pkgsUnstable.ghostty;
   };
 
   # 整个目录 out-of-store 软链，而不是只链 `ghostty/config` 一个文件。
