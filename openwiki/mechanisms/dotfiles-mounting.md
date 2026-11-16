@@ -5,12 +5,16 @@ description: 本仓库最核心的机制——为什么用 mkOutOfStoreSymlink �
 tags: [dotfiles, symlink, out-of-store, home-manager, activation, noctalia]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
+  - id: openwiki-source-9164e62855883ece2845cb88
+    resource: repo://dotfiles/claude/statusline.sh
   - id: openwiki-source-65c0e15693ae5cdc19674ab7
     resource: repo://dotfiles/ghostty/config
+  - id: openwiki-source-198d43897b10554b90163cd5
+    resource: repo://modules/home/claude.nix
   - id: openwiki-source-1dbe87c72d7722d2679b93f2
     resource: repo://modules/home/fontconfig.nix
   - id: openwiki-source-e17953c102e012232005ab85
@@ -31,7 +35,7 @@ sources:
     resource: repo://modules/home/tmux.nix
   - id: openwiki-source-3a66a807e17c5a2c6b505e18
     resource: repo://modules/home/yazi.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # dotfiles 挂载机制
@@ -61,6 +65,7 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 | `dotfiles/yazi/`（整个目录） | out-of-store 软链 | `~/.config/yazi` | 否 |
 | `dotfiles/mpv/mpv.conf`、`mpv/input.conf`（两个单文件） | out-of-store 软链 | `~/.config/mpv/` | 否 |
 | `dotfiles/starship/starship.toml`（单文件，可写） | out-of-store 软链 | `~/.config/starship.toml` | 否 |
+| `dotfiles/claude/statusline.sh`（单文件，可执行） | out-of-store 软链 | `~/.claude/statusline.sh` | 否 |
 | `dotfiles/fontconfig/fonts.conf` | 普通 `source` | `~/.config/fontconfig/fonts.conf` | **是** |
 | `dotfiles/noctalia/config.toml` | `programs.noctalia.settings`（构建期 validate） | 由模块决定 | **是** |
 | `dotfiles/tmux/tmux.conf` | `builtins.readFile` 读进 store | 内联进生成的配置 | **是** |
@@ -89,11 +94,13 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 
 **必须单文件**的是 mpv：`~/.config/mpv/` 是 mpv 自己写状态的地方（`watch_later/` 播放进度、`script-opts/`）。整目录链会让这些状态文件掉进仓库。同理 starship 只链 `starship.toml` 一个文件——它的目录里没有别的需要写的东西。
 
+`dotfiles/claude/statusline.sh` 是第三个单文件案例，但理由不同：**`~/.claude/` 根本不是配置目录**，里面是 `projects/`、`sessions/`、`shell-snapshots/`、`plugins/` 这些运行态；而 `~/.claude/settings.json` 会被 `bili plugin install claude` 写托管块（代理入口 + hooks），交给 HM 会和那套写入打架（`modules/home/claude.nix` 的注释里写了完整理由）。所以只把状态栏脚本这一个文件链过去，`statusLine.command` 仍然写死在仓库外的 settings.json 里。可执行位来自仓库文件本身（git 记 100755），软链执行时按目标文件权限走——忘了 `chmod +x` 提交，状态栏就是空的。
+
 ## 绝对路径写死的代价
 
 `mkOutOfStoreSymlink` 把**绝对路径**写进软链目标。本仓库统一写成 `${config.home.homeDirectory}/nix-config/dotfiles/…`，也就是说：
 
-- **仓库必须留在 `~/nix-config`**。换目录要同步改 7 个模块：`nvim.nix`、`ghostty.nix`、`foot.nix`、`niri.nix`、`yazi.nix`、`media.nix`、`starship.nix`。
+- **仓库必须留在 `~/nix-config`**。换目录要同步改 8 个模块：`nvim.nix`、`ghostty.nix`、`foot.nix`、`niri.nix`、`yazi.nix`、`media.nix`、`starship.nix`、`claude.nix`。
 - 用 `config.home.homeDirectory` 而不是硬编码 `/home/keith`，至少让"用户名变了"这一维度自动跟随；`nix-config` 这一段是写死的。
 - 这些是 **home-manager 生成期**的软链，所以改了链接目标本身要 `home-manager switch`（或 `nr`）；改被链接的文件内容才不用。
 

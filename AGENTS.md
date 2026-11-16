@@ -895,6 +895,10 @@ Use the repository's documented maintenance process to refresh generated pages a
   `Evidence does not resolve` 而整页提交失败）；不要引用仓库外文件的内容。
 - **第一次生成是 `mode="init"` 的 16 页**，结构见 `openwiki/index.md`；`quickstart.md` 是路由表
   （按「我想改 X」查文件），新增页面时记得在 `index.md` 与分类 `index.md` 里挂链接。
+- **`mode="update"` 结束时会重写 `AGENTS.md` 的 `OPENWIKI` 块**：整段被换成上游的通用说明，
+  `### 本仓库的具体做法` 与 `### billion-context（上下文压缩）的触发条件` 两小节会被直接删掉
+  （2026-11-16 实测）。所以跑完 openwiki **提交前先 `git diff AGENTS.md`**，被删就从上一个提交里
+  取回来（`git show HEAD:AGENTS.md | sed -n '/^### 本仓库的具体做法/,/^<!-- OPENWIKI:END -->/p'`）。
 
 ### billion-context（上下文压缩）的触发条件
 

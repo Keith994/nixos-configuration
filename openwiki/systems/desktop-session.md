@@ -5,7 +5,7 @@ description: 按「登录进程 → 会话 → 应用」的顺序讲整条链路
 tags: [desktop, niri, greetd, noctalia, fcitx5, session, cursor]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
   - id: openwiki-source-27257b43efb3685583b05d6f
     resource: repo://dotfiles/niri/config.kdl
@@ -17,6 +17,8 @@ sources:
     resource: repo://modules/home/niri.nix
   - id: openwiki-source-a8c217c1cfd6348abcc9ea0d
     resource: repo://modules/home/noctalia.nix
+  - id: openwiki-source-2528fbdbac0bc2807915711c
+    resource: repo://modules/nixos/bluetooth.nix
   - id: openwiki-source-74b9a4c2e7f89ed2723914c2
     resource: repo://modules/nixos/fcitx5.nix
   - id: openwiki-source-2e2c2cc009fae34a231103b3
@@ -27,7 +29,7 @@ sources:
     resource: repo://modules/nixos/niri.nix
   - id: openwiki-source-e115da416fe2166567e67e95
     resource: repo://modules/nixos/noctalia.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # 桌面会话
@@ -147,7 +149,7 @@ foot --server     → 终端 server，后面 Mod+Return / Mod+E 都走 footclien
 - **改仓库里的 `config.toml` 不生效时，先看 state 层**。模板选择（`[theme.templates]` 的 `builtin_ids` / `community_ids`）也在 state 层——仓库那份里的列表只是低优先级默认值。判断"某个模板会不会跑、会写哪些文件"，要看 state 文件与 `~/.local/state/noctalia/community-templates/`。
 - **`checkConfig = true`** 让构建期跑 `noctalia config validate`，键名写错直接 rebuild 失败。这是仓库里少见的"构建期验证配置语义"的点，值得保留。
 
-`modules/nixos/noctalia.nix` 只负责它依赖的**系统服务**（bluetooth、upower、power-profiles-daemon）——缺了对应组件，bar 上那几项就是灰的，不会报错。
+`modules/nixos/noctalia.nix` 只负责它依赖的**系统服务**（upower、power-profiles-daemon）——缺了对应组件，bar 上那几项就是灰的，不会报错。wifi 在 `base.nix`（NetworkManager），蓝牙已经从这里的 `noctalia.nix` 拆到 **`modules/nixos/bluetooth.nix`**：那边只管 `hardware.bluetooth.enable` + BlueZ 调优，不依赖桌面 shell 存不存在，面板/图标照旧由 noctalia 消费系统 BlueZ。
 
 ## 七、光标与图标的字面一致性
 

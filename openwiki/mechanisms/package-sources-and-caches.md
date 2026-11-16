@@ -5,7 +5,7 @@ description: "「这个包从哪来」的全部规则：默认 26.05 与 pkgsUns
 tags: [packages, unstable, unfree, insecure, substituters, overlays, cache]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
@@ -21,7 +21,7 @@ sources:
     resource: repo://modules/nixos/base.nix
   - id: openwiki-source-4b04f21450d5d6a346b6324d
     resource: repo://modules/nixos/kernel.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # 包源与二进制缓存
@@ -44,14 +44,14 @@ generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
 
 ## unfree 与 insecure：两种放行，两种写法
 
-**unfree 白名单**（系统层 `base.nix`）放的是"闭源但我要用"的包，收窄到包名：`google-chrome`、`obsidian`、`feishu`、`claude-code`、`opencode`、`vmware-workstation`、`dbeaver-ee`（`vscode` 注释掉）。
+**unfree 白名单**（系统层 `base.nix` 的 `allowUnfreePredicate`，L72-L101）放的是"闭源但我要用"的包，收窄到包名：`google-chrome`、`obsidian`、`feishu`、`claude-code`、`opencode`、`vscode`（1.146.0，自己顶的版本，见 [桌面应用](../apps/desktop-applications.md)）、`vmware-workstation`、`dbeaver-ee`。
 
 两条容易踩的规则：
 
 - **unstable 实例有自己的一份白名单**（`flake.nix` 里 `pkgsUnstable.config.allowUnfreePredicate`，只放行 `"wechat"`）。所以 `wechat` **不在**系统层那份表里——它挪到 unstable 之后，放行也跟着挪了。加新的 unfree 包时先想清楚它走哪个实例，然后只改那一边。
 - 注释里"加包时别忘了同步这个白名单"是给未来的自己看的：unfree 包漏放行的报错发生在**求值期**，整个 `nix eval` 都跑不动，不是只影响那一个包。
 
-**insecure 放行**只有一行：`permittedInsecurePackages = [ "pnpm-10.34.0" ]`。
+**insecure 放行**只有一行：`permittedInsecurePackages = [ "pnpm-10.34.0" ]`（`base.nix` L107）。
 
 - 不放行会让**整个 flake 求值失败**（`error: Package ‘pnpm-10.34.0’ is marked as insecure`），连带 `nr`/`nb`/`nc` 全跑不动——这是"局部问题变成全局阻塞"的典型。
 - 为什么不直接升 pnpm 11：`iot-edge-ui` 的锁文件是 `lockfileVersion 9.0`，11 会把它重写成 10.0，在共享仓库里多一条无关 diff。

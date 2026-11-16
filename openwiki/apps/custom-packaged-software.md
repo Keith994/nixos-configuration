@@ -5,7 +5,7 @@ description: 仓库里五个自己写 derivation 的案例——为什么不用 
 tags: [packaging, derivation, npm, appimage, dbeaver, dsh, upgrade]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
   - id: openwiki-source-a45bbf6d9e8707892882f786
     resource: repo://modules/home/ai/billion-context.nix
@@ -13,11 +13,13 @@ sources:
     resource: repo://modules/home/ai/deepseek-harness.nix
   - id: openwiki-source-359972deb8d5a800b58ab1b6
     resource: repo://modules/home/ai/pi.nix
+  - id: openwiki-source-198d43897b10554b90163cd5
+    resource: repo://modules/home/claude.nix
   - id: openwiki-source-51b197f1f35177c36ca70273
     resource: repo://modules/home/dbeaver-ee.nix
   - id: openwiki-source-57b5c2dd7cb85d29cc3ee829
     resource: repo://modules/home/sqlkit.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # 自打包软件：五个案例
@@ -92,6 +94,24 @@ nix run nixpkgs#prefetch-npm-deps -- package-lock.json
 # 再把新的 npmDepsHash 填回 billion-context.nix
 ```
 
+### claude lane：`bili plugin install claude` 改的全是仓库外文件
+
+`bili` 本体是压缩代理（`bili` / `bili-proxy` 两个命令），另外提供一层「接入某个客户端」的胶水。`bili plugin install claude` 写三处，**都在仓库外**：
+
+| 写入位置 | 写什么 |
+| --- | --- |
+| `~/.claude/settings.json` 的托管块 | `env.ANTHROPIC_BASE_URL=http://127.0.0.1:18787/bili/https://api.anthropic.com`；`env.DISABLE_AUTO_COMPACT=1`（关掉客户端自己的压缩，否则和代理的压缩叠两层）；`hooks.SessionStart` / `hooks.SubagentStart` |
+| `~/.claude.json` 的 `mcpServers.bili` | stdio 形式的 MCP 入口 `claude-mcp-entry.js` + `env.BILI_MCP_PROXY=http://127.0.0.1:18787`——`acp_status` / `acp_cache` 这两个工具来自这里 |
+| `~/.claude/commands/acp-cache.md` | `/acp-cache` 斜杠命令（报告的是代理侧的缓存账，不是 claude 自己的用量面板） |
+
+**hook 里嵌的是本包的 nix store 路径**（`…-billion-context-0.1.213/lib/node_modules/billion-context-env/node_modules/billion-context/dist/claude-native-bootstrap.js`）。所以升级上面那个 `version` 之后必须**重跑一次** `bili plugin install claude`：否则 settings.json 还指着旧 store 路径，nix GC 一跑客户端 hook 就整个失效——表现是压缩/计数全没了，而 claude 本体照常能用，很容易当成「插件没生效」。
+
+两条附带边界：
+
+- `claude plugin marketplace add ranxianglei/billion-context` + `claude plugin install billion-context`（0.1.215）是**另一条路**，它从 GitHub 克隆：本机 GitHub 直连不通，命令要带 `https_proxy=http://127.0.0.1:10800`，超时给足（300s 起，短了会静默 abort）。
+- Desktop 的 Code tab 不经过这个代理（上游 #2290），那边既没压缩也没计数；只有 CLI 会话走 `18787`。
+- 端口 `18787` 在**下一次 claude 会话**由 SessionStart hook 拉起，装完立刻去看 `ss -ltnp` 看不到它是正常的。
+
 ## 案例四：dsh（`modules/home/ai/deepseek-harness.nix`）
 
 这是全仓库包装层最厚的一个：`writeShellApplication` 里套 `fnm exec`，再套 `npx --package=@deepseek-ai/dsh@0.2.2-rc.1`，真正的入口由一个独立的 `writeShellScript` runner 用 `node --expose-internals` 启动。
@@ -140,7 +160,7 @@ curl -s https://registry.npmjs.org/dsh-better-sidebar \
 | --- | --- | --- |
 | DBeaver EE | version / url / hash / agentJar 路径（jar 本身入库） | license key（`~/.local/share/DBeaverData/...`） |
 | SqlKit | version / url / sha256 | 无 |
-| billion-context | version / 锁文件（入库）/ npmDepsHash | `~/.cache/billion-context` 里运行时下下来的引擎 |
+| billion-context | version / 锁文件（入库）/ npmDepsHash | `~/.cache/billion-context` 里运行时下下来的引擎；claude lane 写进 `~/.claude/settings.json`、`~/.claude.json` 的托管块（**hook 钉死 store 路径，升 version 后要重跑 `bili plugin install claude`**） |
 | dsh | runtime 版本 + wrapper | 整套插件目录、`compatibility.json`、`pnpm-workspace.yaml` |
 | pi | unstable 输入 | 无 |
 

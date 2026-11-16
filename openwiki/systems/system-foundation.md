@@ -5,10 +5,12 @@ description: modules/nixos 里与桌面无关的那一半：NetworkManager 加�
 tags: [system, networkmanager, firewall, zram, kernel, nix-ld, fonts, docker, ollama, vmware, privileges]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
   - id: openwiki-source-5aa0bdb44bb756ae47154906
     resource: repo://modules/nixos/base.nix
+  - id: openwiki-source-2528fbdbac0bc2807915711c
+    resource: repo://modules/nixos/bluetooth.nix
   - id: openwiki-source-da1a5268c1f44264b508e08e
     resource: repo://modules/nixos/compat.nix
   - id: openwiki-source-730341b8458676cc35de21a9
@@ -31,7 +33,7 @@ sources:
     resource: repo://modules/nixos/vmware-host.nix
   - id: openwiki-source-9b23504502657d5292374759
     resource: repo://modules/nixos/vmware.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # 系统基础层
@@ -153,6 +155,26 @@ docker 侧只做两件事：`virtualisation.docker.enable`（daemon 由 systemd 
 - `modules/nixos/vmware.nix`：`virtualisation.vmware.guest.enable`，反过来在 VMware 里跑 NixOS，**没有被任何 host import**，是给将来准备的死代码。
 
 `vmware-workstation` 是 unfree 且 `redistributable = false`（2024-11 起个人免费但 nixpkgs 仍标 unfree），所以白名单里有它。
+
+## 九、蓝牙：问题几乎都不在 BlueZ 里
+
+`modules/nixos/bluetooth.nix`。本机是**MT7922 组合卡**：Wi-Fi 走 `mt7921e`（PCIe），蓝牙是同一模块上的 **USB 功能**（`0489:e0f5 "Wireless_Device"`，`btusb` + MediaTek 的 `btmtk` 固件，BlueZ 5.86）。所以「卡顿 / 掉连 / 重连慢」优先怀疑下面四条，而不是先换 BlueZ 参数：
+
+| 层 | 设置 | 不设会怎样 |
+| --- | --- | --- |
+| USB 运行时 PM（模块级） | `boot.extraModprobeConfig = "options btusb enable_autosuspend=0"` | 默认 `enable_autosuspend=Y`、`power/control=auto`、autosuspend 延迟 2s——空闲两秒功能就被挂起，第一个包要先 resume（延迟尖峰），resume 失败就是 `hci0` 消失 / `command tx timeout`，只能重启 bluetoothd |
+| USB 运行时 PM（设备级） | udev 把 `0489:e0f5` 的 `power/control` 钉成 `on` | 模块参数只管 btusb 发起的 PM；两条一起上才是双保险（换网卡后 VID/PID 变了这条会**静默**失效） |
+| `main.conf` 的 `Policy` | `ReconnectAttempts = 15` + `ReconnectIntervals = "1,2,4,8,16"` | 默认 7 次、间隔涨到 64 秒；鼠标垫一挡或离开两分钟，回来可能要等一分钟才恢复 |
+| `input.conf` 的 `General` | `UserspaceHID = true`、`IdleTimeout = 0` | 键鼠走内核 HIDP 会出现「设备节点还挂着但收不到输入」的僵死；正整数 `IdleTimeout` 会让键鼠空闲被断开再重连（体感就是“用着用着卡一下”） |
+
+另外两条：
+
+- `FastConnectable = true`：内核把 page scan 窗口调密，按一下键/唤醒主机到连上的体感变短；代价是适配器待机功耗略升。
+- `systemd.services.bluetooth.serviceConfig.Restart = "on-failure"`：单元是 `Type=dbus`，不给 `Restart` 时崩一次就被 systemd 标成 failed，之后所有蓝牙操作都失败（面板里就是开关直接变灰）。
+- **2.4G Wi-Fi 共存**：MT7922 的 Wi-Fi 和蓝牙共用天线，连 2.4G AP（本机 `scet`）时键鼠延迟和丢包会明显变差，能连 5G 就连 5G——这条配置修不了。
+- `main.conf` 的**键名写错不会报错**，bluetoothd 直接忽略。加键前对照 BlueZ 源码的 `src/main.conf`（本机 `/etc/bluetooth/main.conf` 只是 nixpkgs 用 `formats.ini` 生成的两行起底）。
+
+耳机是另一条链路（编解码器与 `bluez5.*` 在 **WirePlumber** 配置里，不在本模块）：出问题看 `wpctl status` / `journalctl --user -u wireplumber`。
 
 ## 相关内容
 

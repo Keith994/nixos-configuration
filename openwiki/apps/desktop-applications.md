@@ -5,8 +5,10 @@ description: GUI 应用的分组规则，以及"什么时候需要额外包一�
 tags: [gui, browsers, wechat, mpv, wayland, ime, home-manager]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
+  - id: openwiki-source-9164e62855883ece2845cb88
+    resource: repo://dotfiles/claude/statusline.sh
   - id: openwiki-source-466b7726e5f0cb7ad7e1362c
     resource: repo://dotfiles/niri/scripts/mpvpaper-toggle.sh
   - id: openwiki-source-66c3f203c3a225f65edba29c
@@ -15,11 +17,15 @@ sources:
     resource: repo://modules/home/apps.nix
   - id: openwiki-source-c4dd510f07334d0b798f7c1a
     resource: repo://modules/home/browsers.nix
+  - id: openwiki-source-198d43897b10554b90163cd5
+    resource: repo://modules/home/claude.nix
   - id: openwiki-source-c3d5182208fc32a9e35b84e2
     resource: repo://modules/home/media.nix
+  - id: openwiki-source-99489169648133d793e7cf21
+    resource: repo://modules/home/vscode.nix
   - id: openwiki-source-cb4f6da9ff8e972d0bcfbcb0
     resource: repo://modules/home/wechat.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # 图形应用
@@ -85,11 +91,14 @@ wechat = pkgs.symlinkJoin {
 
 ## `apps.nix`：为什么这些不需要包一层
 
-列表内容：`obsidian`、`feishu`、`claude-code`、`opencode`、`pkgsUnstable.emacs-pgtk`、`localsend`、`telegram-desktop`、`pkgsUnstable.gui-for-singbox`、`libreoffice-fresh`、`nautilus`（`vscode` 被注释掉）。
+列表内容：`obsidian`、`feishu`、`claude-code`、`opencode`、`pkgsUnstable.emacs-pgtk`、`localsend`、`telegram-desktop`、`pkgsUnstable.gui-for-singbox`、`libreoffice-fresh`、`nautilus`（`vscode` 那一行注释着——它已经拆到 `modules/home/vscode.nix` 自己修版本了，见下面）。
 
 它们能平铺的共同原因是**环境已经就位**：`modules/nixos/niri.nix` 已经导出了 `NIXOS_OZONE_WL=1` 与 `ELECTRON_OZONE_PLATFORM_HINT=auto`，所以 Electron 应用（obsidian、feishu）不用各自再包一层；telegram-desktop 是 Qt6 + `wrapQtAppsHook`，`XDG_SESSION_TYPE=wayland` 会让它自己选 Wayland。
 
 各自值得记的：
+
+- **claude-code**：本体在这里，但它的运行时配置**不在**仓库里：`~/.claude/settings.json` 会被 `bili plugin install claude` 写托管块（代理入口、hooks），所以 HM 不接管它；仓库里只跟踪状态栏脚本，`modules/home/claude.nix` 把它单文件软链到 `~/.claude/statusline.sh`。状态栏是 `settings.json` 的 `statusLine.command` 指过去的，展示目录/分支/模型/上下文进度条/费用/两个额度窗口，数据来自 Claude Code 从 stdin 送的 JSON（`.context_window.used_percentage`、`.cost.*`、`.rate_limits.*`、`.prompt_cache.hit_ratio`）。字段全部做了空值兜底，jq 不在就直接什么都不输出——状态栏崩了不影响会话。
+- **vscode**：`modules/home/vscode.nix`，`overrideAttrs` 复用 nixpkgs 的 drv 只换 `version` / `src` / `rev`（26.05 与 unstable 都只有 1.144.0，要 1.146.0 只能自己顶上）。代价是 hash 是自己的、cache.nixos.org 不会命中，首次 switch 本地解包 + patchelf 几分钟（纯 I/O，不编译）；unfree 放行照旧在 `base.nix`。
 
 - **localsend**：可执行文件名是 `localsend_app`；局域网收文件要在 `modules/nixos/base.nix` 放行 53317（TCP+UDP），否则只能发不能收。
 - **telegram-desktop**：`meta.mainProgram` 是 `Telegram`（大写），Wayland app-id 是 `org.telegram.desktop`，niri 里 `Mod+T` 走 `scripts/switch.sh` 聚焦/启动它。

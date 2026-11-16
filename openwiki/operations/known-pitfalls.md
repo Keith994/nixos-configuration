@@ -5,16 +5,22 @@ description: 按症状索引这台机器的坑：静默回退类（starship 落�
 tags: [pitfalls, debugging, diagnostics, silent-failure, cache]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-16T06:21:22.231Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
+  - id: openwiki-source-9164e62855883ece2845cb88
+    resource: repo://dotfiles/claude/statusline.sh
   - id: openwiki-source-069c0c0d033fdd5bd55c1fb6
     resource: repo://dotfiles/fontconfig/fonts.conf
   - id: openwiki-source-2538b04e5868950e38e4f957
     resource: repo://dotfiles/niri/environment.kdl
   - id: openwiki-source-d41bfc9b9587ddf18c81db5e
     resource: repo://dotfiles/nvim/lua/plugins/lsp.lua
+  - id: openwiki-source-a45bbf6d9e8707892882f786
+    resource: repo://modules/home/ai/billion-context.nix
+  - id: openwiki-source-198d43897b10554b90163cd5
+    resource: repo://modules/home/claude.nix
   - id: openwiki-source-e17953c102e012232005ab85
     resource: repo://modules/home/foot.nix
   - id: openwiki-source-225883766e192aae0df53e77
@@ -31,7 +37,7 @@ sources:
     resource: repo://modules/nixos/fonts.nix
   - id: openwiki-source-4b04f21450d5d6a346b6324d
     resource: repo://modules/nixos/kernel.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 ---
 
 # 陷阱索引
@@ -283,9 +289,31 @@ curl -o /dev/null -w '%{http_code}\n' https://cache.xinux.uz/$H.narinfo
 
 jdtls 的完整两段（exit 1 / exit 13）见 [编辑器环境](../editors/neovim-and-emacs.md)。
 
+### E1. claude-code 装了 bili 却“没生效”
+
+| 症状 | 先看什么 | 结论 |
+| --- | --- | --- |
+| 装完 bili 后看不到压缩/计数，claude 本体切正常 | `ss -ltnp \| grep 18787`、`~/.claude/settings.json` 的 hooks 块 | 端口要等**下一次** claude 会话的 SessionStart hook 才拉起；没重启就看不到 |
+| 升过 bili 的 `version` 之后 hook 默默失效 | `bili plugin install claude` 写的是 `node <store>/…/claude-native-bootstrap.js` | hook 里钉死了本包的 store 路径，`nr` 之后必须**重跑一次** `bili plugin install claude`，否则 nix GC 一跑就断（见 [自打包软件](../apps/custom-packaged-software.md)） |
+| 反而慢、压缩提示出两次 | settings.json 的 `DISABLE_AUTO_COMPACT` | 代理压缩 + 客户端自动压缩叠了两层，必须让客户端让位（`DISABLE_AUTO_COMPACT=1`） |
+| Desktop 的 Code tab 没有压缩也没有计数 | 它不走 `18787` | 上游 #2290 未修，只有 CLI 会话过代理 |
+| 状态栏整条空着 | `ls -l ~/.claude/statusline.sh` 与 `jq` | 软链目标丢了可执行位、或 jq 不在 PATH（脚本会安静退出，不报错） |
+
+bili 侧自己记的账：`~/.local/state/billion-context/bili.log` 里的 `[acp-usage] round N input=X cached=Y`，或会话内的 `acp_status` / `acp_cache` MCP 工具。
+
 ## F. 桌面专属的坑
 
 截图（不依赖 grim/slurp）、屏幕共享（`no more input formats` → 改走 xdpw）、光标混用（三处字面量必须一致）、mpvpaper 的层序问题——都在 [桌面会话](../systems/desktop-session.md) 与 [屏幕共享](../systems/screen-sharing-portal.md) 里，本页不重复。
+
+蓝外设的“卡顿/掉连/重连慢”单独说一句：先查 USB 运行时挂起，而不是先怀疑 BlueZ——
+
+```bash
+cat /sys/module/btusb/parameters/enable_autosuspend      # 应为 N
+cat /sys/bus/usb/devices/*/power/control                 # 蓝外设那个应为 on
+journalctl -u bluetooth -b | grep -iE 'timeout|tx timeout|resume'
+```
+
+`hci0` 整张卡消失、`command tx timeout` 都是 resume 失败的典型；修法与调优参数在 [系统基础层](../systems/system-foundation.md) 的蓝牙一节。
 
 ## 相关内容
 
