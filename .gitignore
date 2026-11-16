@@ -36,3 +36,13 @@
 # 调色板块，所以不入库。手写的原始版本跟踪在同目录的 starship.toml.orig；
 # 它缺失时 `home.activation.starshipSeedConfig` 会自动从 .orig 播种（手动 cp 也行，见 AGENTS.md 第 5 节）。
 /dotfiles/starship/starship.toml
+# openwiki 生成的仓库知识库：**正文入库**（`openwiki/**/*.md` 是给人/agent 直接读的文档），
+# 但三个运行态文件不入库 —— 它们由 openwiki 每次运行自己重写，提交进去只是噪音：
+#   .claims/              claim + evidence 索引（逐条对应正文，改了正文就得整体重算）
+#   .page-manifest.json   页面计划与各页状态
+#   .last-update.json     增量游标（`--update` 用来 diff 上次记录到的提交）
+# 正文里**不允许**出现密钥/内网地址：仓库是公开的，仓库外的 `~/.ai-api.zsh`、
+# `~/.config/nixos/extra-hosts` 只能写路径、不能写内容（见 AGENTS.md 第 1、8 节）。
+/openwiki/.claims/
+/openwiki/.page-manifest.json
+/openwiki/.last-update.json
