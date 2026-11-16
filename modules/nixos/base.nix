@@ -76,7 +76,8 @@
       "feishu"
       "claude-code"
       "opencode"
-      # "vscode"
+      # VS Code（1.146.0，版本自己顶上去了，见 modules/home/vscode.nix）。
+      "vscode"
 
       # VMware Workstation（宿主）：闭源二进制，meta.license = unfree 且
       # redistributable = false。个人用途自 2024-11 起免费（Broadcom 改过 EULA），

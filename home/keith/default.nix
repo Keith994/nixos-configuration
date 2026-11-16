@@ -24,6 +24,9 @@
     ../../modules/home/ai/billion-context.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
+    # vscode 单独建模块：nixpkgs 26.05 与 unstable 都只有 1.144.0，
+    # 1.146.0 是自己 overrideAttrs 顶上去的（见文件头注释）。
+    ../../modules/home/vscode.nix
     ../../modules/home/wechat.nix
     ../../modules/home/fontconfig.nix
 
