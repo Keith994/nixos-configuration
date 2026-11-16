@@ -5,7 +5,7 @@ description: 本仓库最核心的机制——为什么用 mkOutOfStoreSymlink �
 tags: [dotfiles, symlink, out-of-store, home-manager, activation, noctalia]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-16T06:32:09.025Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
@@ -15,6 +15,8 @@ sources:
     resource: repo://dotfiles/ghostty/config
   - id: openwiki-source-198d43897b10554b90163cd5
     resource: repo://modules/home/claude.nix
+  - id: openwiki-source-1209ee8c7c216805ef77e4ec
+    resource: repo://modules/home/cny.nix
   - id: openwiki-source-1dbe87c72d7722d2679b93f2
     resource: repo://modules/home/fontconfig.nix
   - id: openwiki-source-e17953c102e012232005ab85
@@ -35,7 +37,7 @@ sources:
     resource: repo://modules/home/tmux.nix
   - id: openwiki-source-3a66a807e17c5a2c6b505e18
     resource: repo://modules/home/yazi.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 ---
 
 # dotfiles 挂载机制
@@ -66,6 +68,8 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 | `dotfiles/mpv/mpv.conf`、`mpv/input.conf`（两个单文件） | out-of-store 软链 | `~/.config/mpv/` | 否 |
 | `dotfiles/starship/starship.toml`（单文件，可写） | out-of-store 软链 | `~/.config/starship.toml` | 否 |
 | `dotfiles/claude/statusline.sh`（单文件，可执行） | out-of-store 软链 | `~/.claude/statusline.sh` | 否 |
+| `dotfiles/cny/rate.sh`（单文件，可执行） | out-of-store 软链 | `~/.local/bin/cny-rate` | 否 |
+| `dotfiles/pi/extensions/cny-cost.ts`（单文件） | out-of-store 软链 | `~/.pi/agent/extensions/` | 否，但 pi 侧扩展在**会话启动**时加载，要 `/reload` 或重开 pi |
 | `dotfiles/fontconfig/fonts.conf` | 普通 `source` | `~/.config/fontconfig/fonts.conf` | **是** |
 | `dotfiles/noctalia/config.toml` | `programs.noctalia.settings`（构建期 validate） | 由模块决定 | **是** |
 | `dotfiles/tmux/tmux.conf` | `builtins.readFile` 读进 store | 内联进生成的配置 | **是** |
@@ -96,11 +100,13 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 
 `dotfiles/claude/statusline.sh` 是第三个单文件案例，但理由不同：**`~/.claude/` 根本不是配置目录**，里面是 `projects/`、`sessions/`、`shell-snapshots/`、`plugins/` 这些运行态；而 `~/.claude/settings.json` 会被 `bili plugin install claude` 写托管块（代理入口 + hooks），交给 HM 会和那套写入打架（`modules/home/claude.nix` 的注释里写了完整理由）。所以只把状态栏脚本这一个文件链过去，`statusLine.command` 仍然写死在仓库外的 settings.json 里。可执行位来自仓库文件本身（git 记 100755），软链执行时按目标文件权限走——忘了 `chmod +x` 提交，状态栏就是空的。
 
+`modules/home/cny.nix` 那两条是同一个模式、不同落点：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/`。前者**不在 `.config` 下**（它是给 claude 状态栏和 pi 扩展调的命令，而 `~/.local/bin` 已经在 `home.sessionPath` 里），后者所在目录由 pi 自己写 `settings.json`、npm 装的插件也落在 `~/.pi/agent/`，所以同样只链单文件。汇率缓存写在 `~/.cache/cny/`（仓库外），不归 Nix 管。
+
 ## 绝对路径写死的代价
 
 `mkOutOfStoreSymlink` 把**绝对路径**写进软链目标。本仓库统一写成 `${config.home.homeDirectory}/nix-config/dotfiles/…`，也就是说：
 
-- **仓库必须留在 `~/nix-config`**。换目录要同步改 8 个模块：`nvim.nix`、`ghostty.nix`、`foot.nix`、`niri.nix`、`yazi.nix`、`media.nix`、`starship.nix`、`claude.nix`。
+- **仓库必须留在 `~/nix-config`**。换目录要同步改 9 个模块：`nvim.nix`、`ghostty.nix`、`foot.nix`、`niri.nix`、`yazi.nix`、`media.nix`、`starship.nix`、`claude.nix`、`cny.nix`。
 - 用 `config.home.homeDirectory` 而不是硬编码 `/home/keith`，至少让"用户名变了"这一维度自动跟随；`nix-config` 这一段是写死的。
 - 这些是 **home-manager 生成期**的软链，所以改了链接目标本身要 `home-manager switch`（或 `nr`）；改被链接的文件内容才不用。
 
@@ -122,7 +128,9 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 
 `.gitignore` 按**具体路径**忽略，不用 `**/noctalia*` 这种宽规则——那会连带命中手写的 `dotfiles/noctalia/` 目录，而 noctalia 会把那里所有 `*.toml` 合并加载，被忽略就等于"改了配置不生效 / 提交时漏文件"。
 
-不在版本库内的：`dotfiles/niri/noctalia.kdl`、`dotfiles/foot/themes/noctalia`、`dotfiles/ghostty/themes/noctalia`、`dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/`、`dotfiles/starship/starship.toml`，以及 `/openwiki`（本 wiki 本身也不入库）。
+不在版本库内的：`dotfiles/niri/noctalia.kdl`、`dotfiles/foot/themes/noctalia`、`dotfiles/ghostty/themes/noctalia`、`dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/`、`dotfiles/starship/starship.toml`。
+
+`openwiki/` 不适用这条规则：**页面正文是入库的**（`openwiki/**/*.md`），只有运行态 `.claims/`、`.page-manifest.json`、`.last-update.json` 按具体路径忽略。这也是 `.gitignore` 里那些运行时产物规则都写具体路径、不写 `**/noctalia*` 的原因——宽规则会误伤手写配置。
 
 **唯一例外**：`dotfiles/ghostty/config` 照旧跟踪——noctalia 只往它里面改/加一行 `theme = noctalia`，而它承载着字体、键位、shader 一大堆手写设置，换主题后变脏就正常 review 提交。
 

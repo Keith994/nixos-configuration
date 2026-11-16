@@ -900,7 +900,9 @@ Use the repository's documented maintenance process to refresh generated pages a
 - **`mode="update"` 结束时会重写 `AGENTS.md` 的 `OPENWIKI` 块**：整段被换成上游的通用说明，
   `### 本仓库的具体做法` 与 `### billion-context（上下文压缩）的触发条件` 两小节会被直接删掉
   （2026-11-16 实测）。所以跑完 openwiki **提交前先 `git diff AGENTS.md`**，被删就从上一个提交里
-  取回来（`git show HEAD:AGENTS.md | sed -n '/^### 本仓库的具体做法/,/^<!-- OPENWIKI:END -->/p'`）。
+  取回来（`git show HEAD:AGENTS.md | sed -n '/^### 本仓库的具体做法/,/^<!-- OPENWIKI…END -->/p'`）。
+  **不要在正文里写出完整的 END 标记**（哪怕包在反引号里）：那两个标记各只允许出现一次，否则下一次
+  `openwiki_begin` 直接报「managed markers are malformed or duplicated」，整个 run 起不来。
 
 ### billion-context（上下文压缩）的触发条件
 

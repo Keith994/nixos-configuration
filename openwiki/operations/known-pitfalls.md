@@ -5,12 +5,16 @@ description: 按症状索引这台机器的坑：静默回退类（starship 落�
 tags: [pitfalls, debugging, diagnostics, silent-failure, cache]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-16T06:32:09.025Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
   - id: openwiki-source-9164e62855883ece2845cb88
     resource: repo://dotfiles/claude/statusline.sh
+  - id: openwiki-source-e951c8c4170cbec7b576eca8
+    resource: repo://dotfiles/cny/rate.sh
   - id: openwiki-source-069c0c0d033fdd5bd55c1fb6
     resource: repo://dotfiles/fontconfig/fonts.conf
   - id: openwiki-source-2538b04e5868950e38e4f957
@@ -37,7 +41,7 @@ sources:
     resource: repo://modules/nixos/fonts.nix
   - id: openwiki-source-4b04f21450d5d6a346b6324d
     resource: repo://modules/nixos/kernel.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 ---
 
 # 陷阱索引
@@ -301,6 +305,19 @@ jdtls 的完整两段（exit 1 / exit 13）见 [编辑器环境](../editors/neov
 
 bili 侧自己记的账：`~/.local/state/billion-context/bili.log` 里的 `[acp-usage] round N input=X cached=Y`，或会话内的 `acp_status` / `acp_cache` MCP 工具。
 
+### E2. 费用显示成人民币之后的三个静默点
+
+汇率由 `dotfiles/cny/rate.sh`（落点 `~/.local/bin/cny-rate`）统一提供，claude 状态栏和 pi 的 `cny-cost` 扩展都调它——所以问题几乎都在这一个脚本上，且**它永远 exit 0、只打印一个数字**，坏了不会报错：
+
+| 症状 | 先看什么 | 结论 |
+| --- | --- | --- |
+| `¥` 数字一整天不变 | `cat ~/.cache/cny/usd-cny` | 设计如此：每天 09:00 之后**第一次**调用才后台重抓一次；想立即更新就 `rm ~/.cache/cny/usd-cny` 再调一次 |
+| 汇率永远 6.75 | `curl -sSL -m 10 -o /dev/null -w '%{http_code}' https://api-docs.deepseek.com/quick_start/pricing` | 抓不到价目表、或交叉相除凑不出 ≥ 3 个 4~10 区间的比值，就一直用兜底值 6.75 |
+| 想临时按别的汇率看 | — | `CNY_RATE=7.1 claude`；环境变量优先级最高，不写缓存 |
+| pi 的 footer 没有 `¥` | 先 `/reload` 或重开 pi | 扩展是**会话启动时**加载的；另外 `~/.pi/agent/extensions/cny-cost.ts` 这条软链由 `modules/home/cny.nix` 管，`nr` 之前只能手建 |
+
+顺带两个容易误判的点：`cost.total_cost_usd` 是 USD 计价的理论值（订阅下并不真扣钱）；pi 的模型目录 schema 与内置 footer 也都是 USD，**没有**货币设置项，所以两边都只能靠这层外部换算。
+
 ## F. 桌面专属的坑
 
 截图（不依赖 grim/slurp）、屏幕共享（`no more input formats` → 改走 xdpw）、光标混用（三处字面量必须一致）、mpvpaper 的层序问题——都在 [桌面会话](../systems/desktop-session.md) 与 [屏幕共享](../systems/screen-sharing-portal.md) 里，本页不重复。
@@ -314,6 +331,16 @@ journalctl -u bluetooth -b | grep -iE 'timeout|tx timeout|resume'
 ```
 
 `hci0` 整张卡消失、`command tx timeout` 都是 resume 失败的典型；修法与调优参数在 [系统基础层](../systems/system-foundation.md) 的蓝牙一节。
+
+## G. 本 wiki 自身的坑
+
+| 症状 | 先看什么 | 结论 |
+| --- | --- | --- |
+| `openwiki_begin` 只返回 `OpenWiki MCP operation failed.` | 用 node 直接调一次 `HostSessionManager.create({host:"pi"})` 的 `openwiki_begin` 就能看到真异常 | 这是 MCP 层的笼统错误，真正的堆栈被吞掉了——最常见的是 AGENTS.md 的托管标记数量不对 |
+| `Cannot update AGENTS.md because its OpenWiki managed markers are malformed or duplicated` | `grep -c 'OPENWIKI:START' AGENTS.md` 与 `grep -c 'OPENWIKI:END' AGENTS.md` | 两个标记各只能出现**一次**；在正文里把完整标记写进反引号也会被当成真的，必须写成 `OPENWIKI…END` 这种断开的写法 |
+| 跑完 update 发现 `### 本仓库的具体做法` 没了 | `git diff AGENTS.md` | `openwiki_finish` 会用上游通用说明整段重写 `<!-- OPENWIKI:START -->` 到 `END` 之间的内容 |
+
+同理，提交 openwiki 改动之前先 `git diff` 看一遍 `AGENTS.md`：这个文件被工具和人工同时改，是最容易黙黙丢内容的地方。
 
 ## 相关内容
 

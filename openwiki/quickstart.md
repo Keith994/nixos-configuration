@@ -5,7 +5,7 @@ description: 按「我想改 X」路由到具体文件与命令：重建与否�
 tags: [quickstart, routing, rebuild, entrypoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-16T06:32:09.025Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
@@ -15,6 +15,8 @@ sources:
     resource: repo://hosts/nixos-adol/default.nix
   - id: openwiki-source-198d43897b10554b90163cd5
     resource: repo://modules/home/claude.nix
+  - id: openwiki-source-1209ee8c7c216805ef77e4ec
+    resource: repo://modules/home/cny.nix
   - id: openwiki-source-e0678fb4ef3672091781cd29
     resource: repo://modules/home/devtools.nix
   - id: openwiki-source-225883766e192aae0df53e77
@@ -23,7 +25,7 @@ sources:
     resource: repo://modules/home/starship.nix
   - id: openwiki-source-2e2c2cc009fae34a231103b3
     resource: repo://modules/nixos/greetd.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 ---
 
 # 快速上手
@@ -44,13 +46,15 @@ generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 | `dotfiles/mpv/mpv.conf`、`input.conf` | out-of-store **单文件**软链 | **否** | 下次打开 |
 | `dotfiles/starship/starship.toml.orig` | 播种到 out-of-store 软链目标 | **否** | 新 shell |
 | `dotfiles/claude/statusline.sh` | out-of-store **单文件**软链（落 `~/.claude/`，不是 `.config`） | **否** | 下一次状态栏刷新 |
+| `dotfiles/cny/rate.sh` | out-of-store **单文件**软链（落 `~/.local/bin/cny-rate`） | **否** | 下一次状态栏刷新 |
+| `dotfiles/pi/extensions/cny-cost.ts` | out-of-store **单文件**软链（落 `~/.pi/agent/extensions/`） | **否** | pi 里 `/reload` 或重开 pi |
 | `dotfiles/fontconfig/fonts.conf` | `xdg.configFile` 普通 source | **是** | rebuild 后 |
 | `dotfiles/noctalia/config.toml` | `programs.noctalia.settings`（构建期 validate） | **是** | rebuild 后 |
 | `dotfiles/tmux/tmux.conf` | 构建期 `builtins.readFile` | **是** | rebuild 后 |
 | `dotfiles/rime/` | activation 里 install 可写副本 | **是** | rebuild 后（还要重新部署） |
 | 任何 `.nix` 文件 | 求值期读 | **是** | rebuild 后 |
 
-`mkOutOfStoreSymlink` 把**绝对路径** `${home.homeDirectory}/nix-config/dotfiles/...` 写死，所以**仓库必须留在 `~/nix-config`**；搬目录要同步改 `modules/home/` 下的 `nvim.nix`、`ghostty.nix`、`foot.nix`、`media.nix`、`niri.nix`、`yazi.nix`、`starship.nix`、`claude.nix`。
+`mkOutOfStoreSymlink` 把**绝对路径** `${home.homeDirectory}/nix-config/dotfiles/...` 写死，所以**仓库必须留在 `~/nix-config`**；搬目录要同步改 `modules/home/` 下的 `nvim.nix`、`ghostty.nix`、`foot.nix`、`media.nix`、`niri.nix`、`yazi.nix`、`starship.nix`、`claude.nix`、`cny.nix`。
 
 ## 二、第二问：命令
 
@@ -87,7 +91,7 @@ generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 | 加的是什么 | 登记位置 |
 | --- | --- |
 | 新系统模块 `modules/nixos/x.nix` | `hosts/nixos-adol/default.nix#L4-L24` 的 `imports` 列表（当前 18 项，含 `bluetooth.nix`） |
-| 新用户模块 `modules/home/x.nix` | `home/keith/default.nix#L4-L50` 的 `imports` 列表（当前约 30 项：cli/open/git/shell/starship/nvim/ghostty/foot/tmux/media/devtools/yazi/niri/noctalia/rime/ai 三件（dsh、pi、billion-context）/browsers/apps/claude/vscode/wechat/fontconfig/edge/iot/network/dbeaver-ee/sqlkit） |
+| 新用户模块 `modules/home/x.nix` | `home/keith/default.nix#L4-L53` 的 `imports` 列表（当前 30 项：cli/open/git/shell/starship/nvim/ghostty/foot/tmux/media/devtools/yazi/niri/noctalia/rime/ai 三件（dsh、pi、billion-context）/browsers/apps/claude/cny/vscode/wechat/fontconfig/edge/iot/network/dbeaver-ee/sqlkit） |
 | 新 flake input | `flake.nix#L4-L48`，并按需在 `outputs` 里接线 |
 | 手工脚本 | `scripts/` + `modules/home/shell.nix#L19` 的 `home.file` 软链 |
 | 常驻服务 | `deploy/<name>/docker-compose.yml` + `scripts/<name>.sh`（**不写 `services.*`**） |
@@ -106,6 +110,7 @@ generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 | 仓库路径 `~/nix-config` | 所有 `mkOutOfStoreSymlink`、`modules/home/dbeaver-ee.nix` 的 agentJar、`scripts/nix-update.sh` |
 | starship 配置落点 | `modules/home/starship.nix` 的 `configPath` 与 `xdg.configFile` |
 | Java 版本 | `modules/home/devtools.nix` 的 `javaJdk` + `home.path` 只能有一个 JDK |
+| 汇率来源 | `modules/home/cny.nix` 的 `~/.local/bin/cny-rate` 同时被 claude 状态栏和 pi 的 `cny-cost` 扩展调用，只能有一份 |
 
 ## 六、第六问：哪些东西不在版本库里
 
@@ -119,6 +124,7 @@ generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 | noctalia state 层 | `~/.local/state/noctalia/settings.toml`（优先级高于仓库配置） | 改了仓库配置不生效 |
 | 客户端托管块 | `~/.claude/settings.json`（bili 写 `ANTHROPIC_BASE_URL` + hooks）、`~/.claude.json` 的 `mcpServers` | 升过 bili 后 hook 指着旧 store 路径 → 压缩/计数默默失效 |
 | npm 全局包 | `~/.local/share/npm-global/`（prefix 在 `~/.npmrc`） | qmd 不存在 |
+| 汇率缓存 | `~/.cache/cny/usd-cny`（`cny-rate` 每天 09:00 后重抓） | 不存在时不影响显示，直接用兜底值 6.75 |
 | dsh 插件/配置 | `$XDG_DATA_HOME/deepseek-harness/profiles/<profile>/` | 插件全丢 |
 | rust 工具链 | `~/.rustup`（`rustup default stable`） | 无 rustc |
 | 手工 mime 默认 | `~/.config/mimeapps.list` | 图片默认打开方式变了 |

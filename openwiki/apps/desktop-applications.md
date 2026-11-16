@@ -5,27 +5,33 @@ description: GUI 应用的分组规则，以及"什么时候需要额外包一�
 tags: [gui, browsers, wechat, mpv, wayland, ime, home-manager]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-16T06:32:09.025Z
 sources:
   - id: openwiki-source-9164e62855883ece2845cb88
     resource: repo://dotfiles/claude/statusline.sh
+  - id: openwiki-source-e951c8c4170cbec7b576eca8
+    resource: repo://dotfiles/cny/rate.sh
   - id: openwiki-source-466b7726e5f0cb7ad7e1362c
     resource: repo://dotfiles/niri/scripts/mpvpaper-toggle.sh
   - id: openwiki-source-66c3f203c3a225f65edba29c
     resource: repo://dotfiles/niri/scripts/satty-last.sh
+  - id: openwiki-source-2cec771cca85063296737913
+    resource: repo://dotfiles/pi/extensions/cny-cost.ts
   - id: openwiki-source-9a566fdf05a77e44bcb80840
     resource: repo://modules/home/apps.nix
   - id: openwiki-source-c4dd510f07334d0b798f7c1a
     resource: repo://modules/home/browsers.nix
   - id: openwiki-source-198d43897b10554b90163cd5
     resource: repo://modules/home/claude.nix
+  - id: openwiki-source-1209ee8c7c216805ef77e4ec
+    resource: repo://modules/home/cny.nix
   - id: openwiki-source-c3d5182208fc32a9e35b84e2
     resource: repo://modules/home/media.nix
   - id: openwiki-source-99489169648133d793e7cf21
     resource: repo://modules/home/vscode.nix
   - id: openwiki-source-cb4f6da9ff8e972d0bcfbcb0
     resource: repo://modules/home/wechat.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 ---
 
 # 图形应用
@@ -98,6 +104,7 @@ wechat = pkgs.symlinkJoin {
 各自值得记的：
 
 - **claude-code**：本体在这里，但它的运行时配置**不在**仓库里：`~/.claude/settings.json` 会被 `bili plugin install claude` 写托管块（代理入口、hooks），所以 HM 不接管它；仓库里只跟踪状态栏脚本，`modules/home/claude.nix` 把它单文件软链到 `~/.claude/statusline.sh`。状态栏是 `settings.json` 的 `statusLine.command` 指过去的，展示目录/分支/模型/上下文进度条/费用/两个额度窗口，数据来自 Claude Code 从 stdin 送的 JSON（`.context_window.used_percentage`、`.cost.*`、`.rate_limits.*`、`.prompt_cache.hit_ratio`）。字段全部做了空值兜底，jq 不在就直接什么都不输出——状态栏崩了不影响会话。
+- **费用显示人民币**：Claude Code 的 statusline JSON 里只有 `cost.total_cost_usd`，**没有**货币选项，所以换算在脚本里做：`rate=$("$HOME/.local/bin/cny-rate")` 取汇率，再把 `c` 乘上 `r` 打印成 `¥%.2f`（不足一分钱时 `¥%.3f`）。汇率本身由 `modules/home/cny.nix` 那条软链提供，取的是 **DeepSeek 双币价目表**隐含的 USD→CNY（英文页是 `$`、中文页是元，两页交叉相除取中位数），每天 09:00 之后第一次调用时后台重抓一次、缓存落 `~/.cache/cny/usd-cny`，抓不到就沿用旧值、再不行兜底 6.75。`~/.local/bin/cny-rate` 是 claude 状态栏和 pi 的 `cny-cost` 扩展**共用**的一份，两边口径才不会漂。
 - **vscode**：`modules/home/vscode.nix`，`overrideAttrs` 复用 nixpkgs 的 drv 只换 `version` / `src` / `rev`（26.05 与 unstable 都只有 1.144.0，要 1.146.0 只能自己顶上）。代价是 hash 是自己的、cache.nixos.org 不会命中，首次 switch 本地解包 + patchelf 几分钟（纯 I/O，不编译）；unfree 放行照旧在 `base.nix`。
 
 - **localsend**：可执行文件名是 `localsend_app`；局域网收文件要在 `modules/nixos/base.nix` 放行 53317（TCP+UDP），否则只能发不能收。
