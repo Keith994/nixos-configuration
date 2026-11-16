@@ -86,8 +86,15 @@ if [ -n "$hit" ]; then
 fi
 
 # ---- 费用 / 耗时 ----
+# Claude 的 cost.total_cost_usd 只有美元，也没有货币选项，所以显示前自己折成人民币。
+# 汇率由 ~/.local/bin/cny-rate 提供（DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00
+# 之后刷新一次，取不到时脚本自己兜底 6.75），和 pi 的 cny-cost 扩展共用同一份缓存。
 money=""
-[ -n "$cost" ] && money=$(awk -v c="$cost" 'BEGIN{ if (c>=0.01) printf "$%.2f", c; else if (c>0) printf "$%.3f", c }')
+if [ -n "$cost" ]; then
+  rate=$("$HOME/.local/bin/cny-rate" 2>/dev/null)
+  case "$rate" in '' | *[!0-9.]*) rate=6.75 ;; esac
+  money=$(awk -v c="$cost" -v r="$rate" 'BEGIN{ c=c*r; if (c>=0.01) printf "¥%.2f", c; else if (c>0) printf "¥%.3f", c }')
+fi
 t=""
 if [ -n "$dur" ]; then
   t=$(awk -v ms="$dur" 'BEGIN{ s=int(ms/1000); if (s>=3600) printf "%dh%02dm", int(s/3600), int(s%3600/60); else if (s>=60) printf "%dm", int(s/60); else printf "%ds", s }')

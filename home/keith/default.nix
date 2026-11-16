@@ -27,6 +27,9 @@
     # 只挂 ~/.claude/statusline.sh 这一条软链：claude-code 本体在 apps.nix，
     # 它的 settings.json 是仓库外手工文件（bili 会写托管块），不归 HM 管。
     ../../modules/home/claude.nix
+    # 人民币换算（~/.local/bin/cny-rate + pi 的 cny-cost 扩展）：claude 状态栏和 pi 共用
+    # 同一份汇率缓存，见 modules/home/cny.nix。
+    ../../modules/home/cny.nix
     # vscode 单独建模块：nixpkgs 26.05 与 unstable 都只有 1.144.0，
     # 1.146.0 是自己 overrideAttrs 顶上去的（见文件头注释）。
     ../../modules/home/vscode.nix
