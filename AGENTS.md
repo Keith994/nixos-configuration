@@ -110,7 +110,7 @@ nixfmt <file.nix>
 
 | 文件 | 作用 |
 | --- | --- |
-| `shell.nix` | zsh：fzf-tab、自动建议、语法高亮、history、别名 `nr/nb/nc/nu/nup/nixcfg`（`nr`/`nb`/`nu`/`nup` 包了代理，`nc` 刻意没包）；末尾 `source ~/.ai-api.zsh`（仓库外密钥） |
+| `shell.nix` | zsh：fzf-tab、自动建议、语法高亮、history、别名 `nr/nb/nc/nu/nup/nixcfg`（`nr`/`nb`/`nu`/`nup` 包了代理，`nc` 刻意没包）；末尾 `source ~/.ai-api.zsh`（仓库外密钥）；`home.sessionPath` 前插 `~/.local/share/npm-global/bin`（qmd，见第 27 条） |
 | `cli.nix` | fzf、zoxide、eza、bat、direnv(+nix-direnv)，以及 ripgrep/fd/jq/htop/btop 等 |
 | `open.nix` | 终端的 `open`（`writeShellApplication`）：按 MIME 挑程序 —— 目录→yazi、URL→xdg-open、`text/*` 与源码→nvim(前台)、图片→imv、音视频→mpv、PDF→zathura/mupdf/okular、Office→libreoffice，其余兜底 xdg-open。**程序一律按 PATH 探测、不写进 `runtimeInputs`**（nvim/mpv/imv/yazi 由别的模块装，重复声明会多拉闭包，且 mpv 会绕开 `media.nix` 那个挂了 mpris 的 override）。不直接 alias 到 `xdg-open` 的原因：`~/.config/mimeapps.list` 是仓库外手工文件，里面只有 `image/*`→imv 和 http(s)→Chrome，`text/plain` / Office / pdf 都没默认项（见第 8 节第 10 条） |
 | `git.nix` | `programs.git`：main 分支、fetch.prune、editor=nvim、ignore 规则；身份信息从 `~/.config/git/local.conf` include |
@@ -786,6 +786,43 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       决定，换机器要重跑上面那行）；`~/.rustup` 不受 nix GC 管，一个带 RA + src 的 toolchain 约
       1–1.5 GB，多装几个要自己 `rustup toolchain uninstall`；工程 `nix develop` 自带的 rustc 与
       shim 谁生效取决于 PATH 顺序（direnv 前插，通常 devShell 赢）—— 冲突时先 `which rustc`。
+
+27. npm 全局包（目前只有 qmd）走**用户级 prefix**，不进 nix store：本机 `npm prefix -g` 指向
+    `nodejs-slim` 的 store 路径（只读），`npm i -g` 必失败。`~/.npmrc` 里 `prefix=~/.local/share/npm-global`
+    （仓库外，新机器要自己设），PATH 由 `modules/home/shell.nix` 的
+    `home.sessionPath = [ "$HOME/.local/share/npm-global/bin" ]` 前插（同第 26 条 rustup 的写法）。
+    - **qmd 是 pi-memory 的搜索后端**（`memory_search` 没有它就报 `qmd available: ✗`；`memory_write` /
+      `memory_read` / `memory_forget` 不依赖它）。nixpkgs 里**没有**（`nix eval nixpkgs#qmd` 报
+      "Did you mean one of dmd, pmd, qmk"），只能 npm 装：
+      `nix shell nixpkgs#python3 --command npm install -g --allow-scripts=node-llama-cpp,tree-sitter-go,tree-sitter-python,tree-sitter-rust,tree-sitter-typescript,tree-sitter-javascript @tobilu/qmd`；
+    - 三个必踩的坑：① npm 11 **默认不跑 install script**，漏掉 `--allow-scripts=…` 那串会装出一个
+      "能跑 `qmd --version` 但没有 llama 绑定" 的空壳（6 个包：node-llama-cpp 的后处理下载 llama.cpp
+      预编译，加 5 个 tree-sitter 的 node-gyp-build）；② 本机全局 PATH 里**没有 python3**（node-gyp 要用），
+      所以套一层 `nix shell nixpkgs#python3`；③ 首次 `qmd embed` 要从 GitHub 下
+      `embeddinggemma-300M-Q8_0.gguf` + llama.cpp，**得给命令加 10800 代理**（同第 21 条：别指望 daemon）。
+    - 装完体积：包约 854 MB + `~/.cache/qmd` 约 322 MB（模型），都不受 nix GC 管；
+    - 设备：`qmd doctor` 报 **no GPU acceleration**，纯 CPU（8 核）。想快可上 Vulkan（`vulkan-loader`
+      进 PATH），或设 `QMD_FORCE_CPU=1` 把 CPU 模式显式化；实测单个 chunk 从冷启到 embed 约 1 分 12 秒
+      （大头是模型加载，不是编码）。
+
+    **`__HM_SESS_VARS_SOURCED` 陷阱（PATH / 环境变量类改动都会撞上，不只 qmd）**：
+    `/etc/profiles/per-user/keith/etc/profile.d/hm-session-vars.sh` 开头有守卫
+    `if [ -n "${__HM_SESS_VARS_SOURCED-}" ]; then return 0; fi`，紧接着它**自己 export 这个变量** ——
+    于是一旦某次激活后的会话把它带出去了，后续所有子进程都继承它，新 shell 跑到守卫处直接 `return 0`，
+    `sessionPath` / `sessionVariables` 整段不再执行。表现就是「改了 `shell.nix`、`nr` 也跑了，新终端还是找不到
+    命令」，而且生成物里明明有那一行。
+    - 判据：`grep -n '<你加的名字>' /etc/profiles/per-user/keith/etc/profile.d/hm-session-vars.sh`（有）+
+      `env -u __HM_SESS_VARS_SOURCED zsh -lc 'command -v <命令>'`（能命中）= 就是守卫问题，不是配置写错；
+    - 就地修复：`unset __HM_SESS_VARS_SOURCED && exec zsh -l`；彻底解决 = 开新终端；
+    - **从旧会话拉起的 GUI 程序（终端模拟器、pi 本身）也继承了这个变量**，所以改完这类配置必须
+      **从新终端重开**那个程序，只 `nr` 一下不算数。
+    - 2026-11-12 实测的泄漏源头是**合成器本身**：`/proc/$(pgrep -x niri)/environ` 里就有
+      `__HM_SESS_VARS_SOURCED=1`（那次 niri 是 11-09 从终端手工 `niri --session` / systemd user
+      起的，不是 greetd 起的）。合成器带上了这个变量，之后所有终端及其子进程都带 → 开新终端也没用，
+      只能整段会话重启（登出再登录，走 greetd 起的 niri 环境是干净的）；
+    - `modules/home/shell.nix` 已加自愈（`programs.zsh.envExtra` → `~/.zshenv`）：检测到
+      「守卫变量在、而 `EDITOR` 为空」就 `unset` 守卫并重跑一遍 hm-session-vars.sh，所以升级到
+      当前配置之后即使被泄漏污染也能自动恢复；判据仍以上面那条 `env -u …` 为准。
 
 ## 9. 改动流程（checklist）
 

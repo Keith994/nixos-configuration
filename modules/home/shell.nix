@@ -1,4 +1,8 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  config,
+  ...
+}:
 
 let
   # 外部代理（GUI.for.SingBox 等）的 mixed-port：HTTP 与 SOCKS5 共用同一个端口，
@@ -18,6 +22,12 @@ in
 {
   home.file.".local/bin/nix-update".source = ../../scripts/nix-update.sh;
 
+  # npm 全局包（目前只有 pi-memory 的搜索后端 qmd）走用户级 prefix，不写进 nix store：
+  # 本机 `npm prefix -g` 指向 nodejs-slim 的 store 路径，是只读的，`npm i -g` 会直接失败。
+  # prefix 在 ~/.npmrc 里设成 ~/.local/share/npm-global，这里只负责把它挂上 PATH ——
+  # 与 devtools.nix 的 ~/.cargo/bin 同一套思路（HM 的 sessionPath 是前插）。
+  home.sessionPath = [ "$HOME/.local/share/npm-global/bin" ];
+
   programs.zsh = {
     enable = true;
     defaultKeymap = "emacs";
@@ -28,6 +38,21 @@ in
 
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
+
+    # ── 自愈：__HM_SESS_VARS_SOURCED 被长驻进程继承后，sessionPath 整段失效 ──
+    # HM 生成的 hm-session-vars.sh 开头有「已 source 过就直接 return」的守卫，
+    # 而它会 export 这个变量。一旦某个 shell 把它带进了长驻进程（niri、终端模拟器、
+    # pi 本身），之后所有子 shell 都在守卫处 return 0：PATH 里的
+    # ~/.local/share/npm-global/bin、~/.cargo/bin，以及 JAVA_HOME / EDITOR /
+    # JDTLS_HOME 等 sessionVariables 全部丢失。表现是「nr 也跑了、新终端还是找不到 qmd」。
+    # 判据不用 PATH 而用 EDITOR：它是 HM 必设的 soft 变量，为空说明整段没跑。
+    # 写进 envExtra（落到 ~/.zshenv）而不是 initContent，是为了非交互 shell 也能自愈。
+    envExtra = ''
+      if [ -n "''${__HM_SESS_VARS_SOURCED-}" ] && [ -z "''${EDITOR-}" ]; then
+        unset __HM_SESS_VARS_SOURCED
+        . "${config.home.profileDirectory}/etc/profile.d/hm-session-vars.sh"
+      fi
+    '';
 
     history = {
       size = 10000;
