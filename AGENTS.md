@@ -99,8 +99,9 @@ nixfmt <file.nix>
 | `fonts.nix` | 字体包都在这：maple-mono.NF-CN（拉丁/终端）、lxgw-wenkai（中文）、nerd-fonts.jetbrains-mono、nerd-fonts.symbols-only。fonts.conf 里点名的 family 必须能在这些包里找到（见第 8 节第 11 条） |
 | `icons.nix` | 图标 / 光标主题包：papirus、adwaita（托盘与 symbolic 图标）、`bibata-cursors`（光标本体，装在 system 级是为了 greeter 用户也解析得到，见第 8 节第 16 条）、glib/gsettings-desktop-schemas |
 | `compat.nix` | `programs.nix-ld`，用于跑非 Nix 的动态链接二进制；额外塞了 `icu`（mason 的 marksman 这类预编译 .NET 工具要它，见第 8 节第 25 条） |
+| `bluetooth.nix` | BlueZ 调优：`hardware.bluetooth.enable` + `main.conf`（`FastConnectable`、重连策略）+ `input.conf`（键鼠 HID）+ 关掉 `btusb` 的 USB 自动挂起、bluetoothd 自动重启。为什么不放在 noctalia.nix 见第 8 节第 28 条 |
 | `niri.nix` | `programs.niri` + xwayland-satellite + ozone Wayland 环境变量；屏幕共享改走 `xdg.portal.wlr`（nixpkgs 模块默认给的是 portal-gnome + niri 的 Mutter ScreenCast 路径，飞书那类消费端格式协商不上，见第 8 节第 22 条） |
-| `noctalia.nix` | noctalia shell 需要的系统服务：蓝牙、upower、power-profiles-daemon（wifi 在 base.nix） |
+| `noctalia.nix` | noctalia shell 需要的系统服务：upower、power-profiles-daemon（wifi 在 base.nix，蓝牙在 `bluetooth.nix`） |
 | `greetd.nix` | noctalia-greeter：greetd + `greeter.toml`（tmpfiles）+ AccountsService/polkit（见第 8 节第 8 条） |
 | `fcitx5.nix` | fcitx5 + `waylandFrontend`，rime 引擎用 rime-ice |
 | `docker.nix` | `virtualisation.docker.enable`（daemon 由 systemd 管，用户组在 host 模块的 `extraGroups` 里声明） |
@@ -824,6 +825,29 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - `modules/home/shell.nix` 已加自愈（`programs.zsh.envExtra` → `~/.zshenv`）：检测到
       「守卫变量在、而 `EDITOR` 为空」就 `unset` 守卫并重跑一遍 hm-session-vars.sh，所以升级到
       当前配置之后即使被泄漏污染也能自动恢复；判据仍以上面那条 `env -u …` 为准。
+
+28. 蓝牙（`modules/nixos/bluetooth.nix`）在本机是 **MT7922 组合卡**：Wi-Fi 走 `mt7921e`（PCIe），
+    蓝牙是同一模块上的 **USB 功能**（`0489:e0f5 "Wireless_Device"`，`btusb` + `btmtk`，BlueZ 5.86）。
+    所以「卡顿 / 掉连 / 重连慢」几乎都不是 BlueZ 的锅，而是下面几条：
+    - **USB 运行时挂起是头号元凶**：该 USB 设备默认 `power/control=auto`、autosuspend 延迟 2s，
+      `btusb` 的 `enable_autosuspend` 默认也是 `Y`。空闲两秒功能就被挂起，第一个包要先 resume
+      （延迟尖峰）；resume 失败就是 `hci0` 消失 / `command tx timeout`，只能
+      `systemctl restart bluetooth` 救。修法两处一起上：
+      `boot.extraModprobeConfig`（模块级）+ udev 把 `power/control` 钉成 `on`（设备级）。
+      判据：`cat /sys/module/btusb/parameters/enable_autosuspend` 应为 `N`，
+      `cat /sys/bus/usb/devices/1-4/power/control` 应为 `on`。
+    - **重连间隔默认涨到 64 秒**：`[Policy] ReconnectAttempts=7` + `ReconnectIntervals=1,2,4,8,16,32,64`，
+      断链后越往后等得越久。现改成 15 次、`1,2,4,8,16` 封顶，最坏 16 秒内再试。
+    - **键鼠走的是 `input.conf` 不是 `main.conf`**：`UserspaceHID`（默认 true，走 uhid，重连由
+      bluetoothd 统一管）和 `IdleTimeout`（必须 0，正整数会让键鼠空闲被断开再重连）都写在那儿。
+    - `FastConnectable=true` 直接改善「按一下键/唤醒主机到连上」的体感，代价是适配器待机功耗略升；
+      笔记本上愿意换功耗可以关掉，其余几条不要动。
+    - **2.4G Wi-Fi 共存**：MT7922 的 Wi-Fi 与蓝牙共用天线，连 2.4G AP（本机 `scet` 是 2447MHz）时
+      键鼠延迟和丢包会明显变差，能连 5G（`scet_5G`，5200MHz）就连 5G；这不是配置能修的。
+    - 音频设备（耳机）另有链路：编解码器和 `bluez5.*` 在 **WirePlumber** 配置里，不在本模块；
+      出问题先看 `wpctl status` / `journalctl --user -u wireplumber`，别在这儿加 BlueZ 实验开关。
+    - 注意 `main.conf` 的键名写错**不会报错**，bluetoothd 直接忽略。加键前对照 BlueZ 源码
+      `src/main.conf`（`/etc/bluetooth/main.conf` 只是 nixpkgs 用 `formats.ini` 生成的两行起底）。
 
 ## 9. 改动流程（checklist）
 

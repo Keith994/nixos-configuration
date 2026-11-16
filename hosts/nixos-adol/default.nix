@@ -12,6 +12,7 @@
       ../../modules/nixos/icons.nix
 
       ../../modules/nixos/compat.nix
+      ../../modules/nixos/bluetooth.nix
       ../../modules/nixos/niri.nix
       ../../modules/nixos/noctalia.nix
       ../../modules/nixos/greetd.nix
