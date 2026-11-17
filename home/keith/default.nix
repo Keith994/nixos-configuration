@@ -42,6 +42,10 @@
     ../../modules/home/edge.nix
     ../../modules/home/iot.nix
     ../../modules/home/network.nix
+    # 手机投屏 / 反向控制：scrcpy + adb（udev 权限由 systemd uaccess 规则兜住，见文件头）。
+    ../../modules/home/android.nix
+    # KDE Connect：通知 / 剪贴板 / 文件互传（daemon 由 systemd user 服务拉起）。
+    ../../modules/home/kdeconnect.nix
 
     # 两个数据库客户端，都因为 nixpkgs 里没有能直接用的包而各自建模块：
     #   dbeaver-ee.nix —— DBeaver **企业版** 26.1.0（闭源、要自己填 license key）。

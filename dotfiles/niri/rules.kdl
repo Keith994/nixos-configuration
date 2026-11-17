@@ -148,3 +148,17 @@ window-rule {
         proportion 0.8
     }
 }
+
+// scrcpy（手机投屏）：竖屏窗口，开成 450x1000 的浮动窗。
+// niri 没有「记住上次缩放」的能力 —— 窗口规则只决定**打开那一下**的尺寸，之后手动拖出来的
+// 大小不会留到下次；想换默认值就改这里的数字（rules.kdl 是 out-of-store 软链，保存即生效）。
+// 450x1000 是按手机 1080x2400 的比例取的，逻辑屏 1800x1125 上刚好竖着放满。
+// 同时写 app-id 和标题：scrcpy 默认用设备名当窗口标题（PMX110），app-id 是兜底（手机改名后
+// 标题规则就失效，但 app-id 还是 scrcpy）。
+window-rule {
+    match app-id="scrcpy"
+    match title="^PMX110$"
+    open-floating true
+    default-column-width { fixed 450; }
+    default-window-height { fixed 1000; }
+}
