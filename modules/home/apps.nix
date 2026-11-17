@@ -48,5 +48,10 @@
     libreoffice-fresh
 
     nautilus
+
+    # 脚本用的 GTK 对话框（`zenity --file-selection` / `--question` / `--entry` 之类），
+    # 给 shell 脚本和小工具弹窗口用。GTK3 原生 Wayland，没有 programs.* 模块、不需要包装参数，
+    # 所以放这里而不是 cli.nix（那个是纯终端工具）。
+    zenity
   ];
 }
