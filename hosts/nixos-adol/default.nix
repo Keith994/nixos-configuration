@@ -19,6 +19,7 @@
       ../../modules/nixos/fcitx5.nix
       ../../modules/nixos/ollama.nix
       ../../modules/nixos/docker.nix
+      ../../modules/nixos/tailscale.nix
       ../../modules/nixos/packet-capture.nix
       ../../modules/nixos/vmware-host.nix
     ];
