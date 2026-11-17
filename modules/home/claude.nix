@@ -13,4 +13,9 @@
   # （git 记 100755），symlink 执行时按目标文件的权限走。
   home.file.".claude/statusline.sh".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix-config/dotfiles/claude/statusline.sh";
+
+  # 费用按 DeepSeek 价目实算需要知道“哪几天算中国法定节假日”（节假日按谷时计价）。
+  # 清单是数据文件，不是配置：每年 11 月国务院公布次年安排后补日期即可，改完不用 rebuild。
+  home.file.".claude/cn-holidays.txt".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix-config/dotfiles/claude/cn-holidays.txt";
 }

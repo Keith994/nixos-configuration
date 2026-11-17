@@ -134,7 +134,7 @@ nixfmt <file.nix>
 | `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了 |
 | `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.05 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
-| `claude.nix` | 只把 `dotfiles/claude/statusline.sh` 单文件 out-of-store 软链到 `~/.claude/statusline.sh`。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
+| `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
 | `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.05 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条） |
@@ -151,7 +151,7 @@ nixfmt <file.nix>
 | `noctalia/config.toml` | `programs.noctalia.settings` 指向仓库文件，构建期先 `noctalia config validate` 再软链 | 是 |
 | `tmux` | 构建期 `builtins.readFile` 读进配置 | 是 |
 | `starship.toml` | `mkOutOfStoreSymlink` 指向 `dotfiles/starship/starship.toml`：**必须可写**，noctalia 会写穿它；这个运行中的文件**不入库**（`.gitignore` 忽略），手写原始版跟踪在 `dotfiles/starship/starship.toml.orig` | 否，保存即生效（换壁纸会被 noctalia 注入调色板块，见下） |
-| `claude/statusline.sh`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/claude/statusline.sh`，落点 `~/.claude/statusline.sh`；**不**整目录链 `~/.claude`（里面有 projects/sessions/plugins 等运行态，且 `settings.json` 被 bili 写托管块） | 否，保存即生效（Claude Code 下一步刷新就重跑脚本） |
+| `claude/statusline.sh`、`claude/cn-holidays.txt`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/claude/…`，落点 `~/.claude/statusline.sh` 与 `~/.claude/cn-holidays.txt`；**不**整目录链 `~/.claude`（里面有 projects/sessions/plugins 等运行态，且 `settings.json` 被 bili 写托管块） | 否，保存即生效（Claude Code 下一步刷新就重跑脚本）；节假日清单在**下一次状态栏刷新**时生效，但缺这个文件时脚本不会报错，只是节假日按工作日算 |
 | `cny/rate.sh`、`pi/extensions/cny-cost.ts`（单文件） | 分别落到 `~/.local/bin/cny-rate` 与 `~/.pi/agent/extensions/cny-cost.ts`。汇率缓存在 `~/.cache/cny/`（仓库外），pi 那侧的 `~/.pi/agent/` 还有 settings.json 和 npm 装的插件，所以同样只链单文件 | 否；但 pi 侧扩展是**会话启动时加载**的，改完要 `/reload` 或重开 pi |
 | `rime` | 自定义 activation 拷贝（见第 6 节） | 是 |
 
@@ -852,6 +852,26 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       出问题先看 `wpctl status` / `journalctl --user -u wireplumber`，别在这儿加 BlueZ 实验开关。
     - 注意 `main.conf` 的键名写错**不会报错**，bluetoothd 直接忽略。加键前对照 BlueZ 源码
       `src/main.conf`（`/etc/bluetooth/main.conf` 只是 nixpkgs 用 `formats.ini` 生成的两行起底）。
+
+29. claude 跑 DeepSeek 后端时**它自己算的费用是错的**（`dotfiles/claude/statusline.sh` 因此自己算）：
+    - 根因：claude-code bundle 里是硬编码的 6 个 Anthropic `pricing_tiers`，**没有任何自定义价目
+      的设置项**（`customPricing` / `modelPricing` / `pricingOverrides` 全为 0），所以 `deepseek-*`
+      这种未知模型统一落到 `tier_5_25`（$5/M in、$25/M out、$0.5/M cache read）；它自己的 `/cost`
+      也会追一句 `(costs may be inaccurate due to usage of unknown models)`。
+    - 虚高幅度实测：一次 21,551 in + 2 out 的请求报 $0.107805（= 21551×5 + 2×25，正好 tier_5_25），
+      而 DeepSeek 实价 $0.00647 峰 / $0.00324 谷 → **17~33 倍**；缓存读那一项 claude 记 $0.5/M、
+      DeepSeek 记 $0.003~0.006/M，差约 100 倍，而它恰恰是占大头的一项。
+    - 所以状态栏不再用 `.cost.total_cost_usd`：读 stdin 的 `.transcript_path`，按 `message.id`
+      去重累加 usage，**逐条按消息自己的 UTC 时间戳**判峰谷，再乘 `~/.local/bin/cny-rate`。
+      价目表（USD/1M，2026-11 官方）：flash `0.15/0.30` miss、`0.003/0.006` hit、`0.6/1.2` out；
+      pro `0.66/1.32`、`0.022/0.044`、`1.98/3.96`（均是 **谷/峰**）。峰时 = 周一至周五
+      `01:00-04:00`、`06:00-10:00` **UTC**（= 北京时间 09:00-12:00、14:00-18:00）。
+    - **中国法定节假日按谷时**（用户明确要求）：清单在 `dotfiles/claude/cn-holidays.txt`，软链到
+      `~/.claude/cn-holidays.txt`。只列「放假日期」，调休补班不用管（补班落在周末，本来就按谷时）。
+      数据来自 `github:NateScarlet/holiday-cn`（对应 gov.cn 通知），每年 11 月补次年；缺失年份
+      不报错，那天按普通工作日算（偏保守）。
+    - 兜底：transcript 不可读 / 超过 20MB / 出现表里没有的模型（且真有 token 消耗）时，回落到
+      claude 给的 `total_cost_usd`（就是那个虚高的数）。`<synthetic>` 这类零消耗行不算未知模型。
 
 ## 9. 改动流程（checklist）
 

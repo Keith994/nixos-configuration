@@ -85,15 +85,87 @@ if [ -n "$hit" ]; then
   out+=" ${DIM}cache ${hitp}%${R}"
 fi
 
-# ---- 费用 / 耗时 ----
-# Claude 的 cost.total_cost_usd 只有美元，也没有货币选项，所以显示前自己折成人民币。
-# 汇率由 ~/.local/bin/cny-rate 提供（DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00
-# 之后刷新一次，取不到时脚本自己兜底 6.75），和 pi 的 cny-cost 扩展共用同一份缓存。
+# ---- 费用（自己按 DeepSeek 价目实算）/ 耗时 ----
+# 不能用 .cost.total_cost_usd：claude-code 内置价目表只有 Anthropic 的 6 个 pricing tier，
+# 未知模型（deepseek-*）统一落到 tier_5_25（$5/M in、$25/M out、$0.5/M cache read），
+# 实测比 DeepSeek 实价虚高 17~33 倍，缓存读那一项约 100 倍。它自己的 /cost 也会追一句
+# "(costs may be inaccurate due to usage of unknown models)"；bundle 里没有任何自定义价目的
+# 设置项（customPricing / modelPricing / pricingOverrides 全无），所以只能在状态栏里自己算：
+# 读 stdin 的 .transcript_path，按 message.id 去重累加 usage，逐条用它自己的 UTC 时间戳判峰谷。
+#
+# 价目表（USD / 1M tokens，2026-11 官方 Models & Pricing）：
+#            cache miss      cache hit       output
+#   flash    0.15 / 0.30     0.003 / 0.006   0.6 / 1.2     （谷 / 峰）
+#   pro      0.66 / 1.32     0.022 / 0.044   1.98 / 3.96
+# 峰时 = 周一至周五 01:00-04:00、06:00-10:00 UTC；中国法定节假日按谷时算，清单在
+# ~/.claude/cn-holidays.txt（modules/home/claude.nix 软链）。表里没有的模型才回落到
+# claude 自己给的 total_cost_usd（也就是那个虚高的数字）。
+# 汇率由 ~/.local/bin/cny-rate 提供（DeepSeek 双币价目表隐含的 USD→CNY，和 pi 的 cny-cost
+# 扩展共用同一份缓存），取不到时兜底 6.75。
+usd=""
+transcript=$(get '.transcript_path')
+if [ -n "$transcript" ] && [ -r "$transcript" ] && [ "$(stat -c %s "$transcript" 2>/dev/null || echo 0)" -lt 20971520 ]; then
+  usd=$(
+    jq -r 'select(.message.usage)
+        | [ (.message.id // .uuid // ""),
+            (.timestamp // ""),
+            (.message.model // ""),
+            (.message.usage.input_tokens // 0),
+            (.message.usage.cache_creation_input_tokens // 0),
+            (.message.usage.cache_read_input_tokens // 0),
+            (.message.usage.output_tokens // 0) ]
+        | @tsv' "$transcript" 2>/dev/null |
+      awk -F'\t' -v now="$(date -u +%Y-%m-%dT%H:%M:%S)" -v hf="$HOME/.claude/cn-holidays.txt" '
+        function dow(y, m, d,   t, wd) {   # 0=周日，Sakamoto
+          if (m < 2) { m += 12; y -= 1 }
+          split("0 3 2 5 0 3 5 1 4 6 2 4", t, " ")
+          return (y + int(y/4) - int(y/100) + int(y/400) + t[m] + d) % 7
+        }
+        BEGIN {
+          if (hf != "") {
+            while ((getline line < hf) > 0)
+              if (line ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) hol[line] = 1
+            close(hf)
+          }
+        }
+        {
+          id = $1
+          if (id != "" && seen[id]++) next
+          cls = ""
+          if ($3 ~ /deepseek/) cls = ($3 ~ /pro/) ? "pro" : "flash"
+          if (cls == "") {
+            # <synthetic> 这类没有真实消耗的行不算“未知模型”
+            if ($4 + $5 + $6 + $7 > 0) unknown = 1
+            next
+          }
+          ts = ($2 != "") ? $2 : now
+          d  = substr(ts, 1, 10); h = substr(ts, 12, 2) + 0
+          y  = substr(ts, 1, 4) + 0; mo = substr(ts, 6, 2) + 0; dd = substr(ts, 9, 2) + 0
+          wd = dow(y, mo, dd)
+          peak = (wd >= 1 && wd <= 5 && !(d in hol) && ((h >= 1 && h <= 3) || (h >= 6 && h <= 9)))
+          if (cls == "pro") { miss = peak ? 1.32 : 0.66; hit = peak ? 0.044 : 0.022; outp = peak ? 3.96 : 1.98 }
+          else              { miss = peak ? 0.30 : 0.15; hit = peak ? 0.006 : 0.003; outp = peak ? 1.2  : 0.6  }
+          usd += ($4 + $5) * miss / 1e6 + $6 * hit / 1e6 + $7 * outp / 1e6
+          n++
+        }
+        END { printf "%s\t%d\t%d\n", (n ? sprintf("%.6f", usd) : ""), n, unknown + 0 }'
+  )
+  # 有未知模型 / 没解析到任何 usage 时，退回 claude 自己算的数
+  n=$(printf '%s' "$usd" | cut -f2)
+  unknown=$(printf '%s' "$usd" | cut -f3)
+  if [ "${unknown:-1}" != "0" ] || [ "${n:-0}" -eq 0 ]; then
+    usd=""
+  else
+    usd=$(printf '%s' "$usd" | cut -f1)
+  fi
+fi
+[ -n "$usd" ] || usd=$cost
+
 money=""
-if [ -n "$cost" ]; then
+if [ -n "$usd" ]; then
   rate=$("$HOME/.local/bin/cny-rate" 2>/dev/null)
   case "$rate" in '' | *[!0-9.]*) rate=6.75 ;; esac
-  money=$(awk -v c="$cost" -v r="$rate" 'BEGIN{ c=c*r; if (c>=0.01) printf "¥%.2f", c; else if (c>0) printf "¥%.3f", c }')
+  money=$(awk -v c="$usd" -v r="$rate" 'BEGIN{ c=c*r; if (c>=0.01) printf "¥%.2f", c; else if (c>0) printf "¥%.3f", c }')
 fi
 t=""
 if [ -n "$dur" ]; then
