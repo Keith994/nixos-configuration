@@ -43,5 +43,6 @@
     # 进度查看工具 progress -w
     progress 
     icu
+    file
   ];
 }
