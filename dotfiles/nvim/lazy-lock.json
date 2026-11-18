@@ -25,6 +25,7 @@
   "heirline-components.nvim": { "branch": "main", "commit": "5ea9a16286c01b7c36d58c91903d1f8ff0b7ddeb" },
   "heirline.nvim": { "branch": "master", "commit": "fae936abb5e0345b85c3a03ecf38525b0828b992" },
   "hurl.nvim": { "branch": "main", "commit": "a18d062ef577938bd67fb706c6c26b6cccc12401" },
+  "img-clip.nvim": { "branch": "main", "commit": "99848daf801789dbebe2192b475eb887d375002c" },
   "java-creator-nvim": { "branch": "main", "commit": "6889eb8fb67f0efc5fda5c5c4e1c323623c9bd5a" },
   "kitty-scrollback.nvim": { "branch": "main", "commit": "5a163bfeb789c1a2bfa143b0e78b02caa233bc43" },
   "lazy.nvim": { "branch": "main", "commit": "85c7ff3711b730b4030d03144f6db6375044ae82" },
