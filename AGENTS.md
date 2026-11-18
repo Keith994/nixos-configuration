@@ -107,7 +107,7 @@ nixfmt <file.nix>
 | `docker.nix` | `virtualisation.docker.enable`（daemon 由 systemd 管，用户组在 host 模块的 `extraGroups` 里声明） |
 | `packet-capture.nix` | 抓包工具的特权 wrapper：`programs.tcpdump`（挂 cap_net_raw → `pcap` 组）+ `programs.wireshark`（dumpcap 挂 cap_net_raw,cap_net_admin → `wireshark` 组；`package = pkgs.wireshark` 才带 GUI，默认只给 wireshark-cli）。两个组在 host 模块的 `extraGroups` 里，**不进组就只能 sudo 抓** |
 | `vmware.nix` | VMware guest 支持 —— **当前没有被任何 host import**，需要时自行加进 `hosts/nixos-adol/default.nix` |
-| `todesk.nix` | ToDesk 远程桌面：自己 pin 上游 **5.2.3.0** deb（26.05 那份 `pkgs.todesk` 是 4.7.2.0、只支持 X11，在 niri/Wayland 上被控是黑屏），套 `buildFHSEnv` 绑 `/var/lib/todesk`，再 `services.todesk.enable` 起守护进程。unfree，白名单在 `base.nix`。详见第 8 节第 32 条 |
+| `todesk.nix` | ToDesk 远程桌面：自己 pin **5.2.3.0**（deb 解包 + buildFHSEnv；上游 EdgeOne 挑战，fetchurl 带浏览器 UA；nixpkgs 只有 4.7.2.0，被控端只抓 X11），设 `GDK_BACKEND=x11` + `GDK_SCALE=2`（4.x/5.x 都不认 niri 的 scale 1.6）+ `LD_LIBRARY_PATH`，再 `services.todesk.enable` 起守护进程。systemd 要 `ReadWritePaths = [ "/var/log" "/tmp" ]`、`PrivateTmp=false`、`HOME=/var/lib/todesk`，否则 5.x 静默 exit 0。unfree，白名单在 `base.nix`。部分弹框闪退是 niri/XWayland 已知限制，见第 8 节第 32 条 |
 
 ### 用户层 `modules/home/`
 
@@ -930,47 +930,43 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       当成环路忽略；空字符串 = 显式 direct。配置在**启动时**读，改完要重开那次 launch（`bili pi` 每次起新实例，
       不用管其它已经跑着的 daemon）。
 
-32. ToDesk（`modules/nixos/todesk.nix`）：
-    - **为什么不用 `pkgs.todesk`**：26.05 里锁的是 **4.7.2.0（2024-02）**，被控端只会抓 X11 画面。
-      本机是 niri/Wayland，远控进来只会黑屏（上游 FAQ 也明写 Linux 被控必须 X11 桌面）。
-      5.x 起才有 Wayland 支持（5.2.3.0 / 2026-11-12 的 release note），所以自己 pin deb。
-    - **下载只认浏览器 UA**：`dl.todesk.com` 在腾讯 EdgeOne 的机器人挑战后面，curl/nix 用默认 UA
-      拿到的是 **985 字节的 JS 挑战页，HTTP 200**（别被状态码骗了，也别以为是 hash 算错）。
-      所以 `fetchurl` 里必须带 `curlOptsList = [ "-A" "Mozilla/5.0 …Chrome/131…" ]`。
-      升级/算 hash 用同一个 UA 的 curl 下完 `sha256sum`，再
-      `nix hash convert --hash-algo sha256 --to sri <hex>`。
-    - **别抄 nixpkgs 那份 wrapper 的 `LIBVA_DRIVER_NAME=iHD`**：deb 自带的
-      `/usr/local/bin/todesk`、desktop 文件、`todeskd.service` 里都写死了这个（INTEL 的 VA-API 驱动），
-      而本机是 AMD 8945H（Radeon 780M / radeonsi），强制 iHD 会让硬解直接失败。
-      我们的 desktop 文件是自己写的（`Exec=todesk`，不带任何 LIBVA 变量），wrapper 也不设。
-    - 包里的三处 bind 缺一不可：`/opt/todesk/config` 与 `/etc/todesk` 都指向 `/var/lib/todesk`
-      （root 的 service 与用户 GUI 要看到同一份 config.ini / uuid，软链不行），
-      `/opt/todesk/bin` 指向解包后的 bin（三个主程序 **RPATH 只有 `$ORIGIN`**）。
-      所以 deb 里那个 `/opt/todesk/lib`（libpipewire + 几个 libxcb-*）**用不上**（不在搜索路径里，
-      Ubuntu 上那些是 apt 依赖装到 /usr/lib 的），FHS 环境里由 `pipewire` / `libxcb-util` /
-      `libxcb-keysyms` / `libxcb-wm` 提供。改包后用 `readelf -d` 对一遍 NEEDED，
-      再到 `*-fhsenv-rootfs` 里 `find -name <soname>` 验证。
-    - **`LD_LIBRARY_PATH=/opt/todesk/bin` 是必需的，少了 todeskd 起不来**：
-      `ToDesk_Service` 只有 `DT_RUNPATH [$ORIGIN]`，而它依赖的 `libzrtc.so`
-      （NEEDED `libzulerLog.so` / `libva.so.2` / `libmfx.so.1`，都在同目录）**连 RUNPATH 都没有**。
-      DT_RUNPATH **不向下传递**（老式 DT_RPATH 才传递），所以下一级依赖找不到同目录的库：
-      `/opt/todesk/bin/ToDesk_Service: error while loading shared libraries:
-       libzulerLog.so: cannot open shared object file: No such file or directory`。
-      （库文件确实在 store 的 bin 里，别去查 bind 或 hash。）上游 deb 的 postinst 只把系统
-      ldconfig 缓存里**缺的 5 个**库（`libxcb-keysyms.so.1` / `libxcb-icccm.so.4` /
-      `libxcb-xkb.so.1` / `libxcb-util.so.1` / `libpipewire-0.3.so.0`）`ln -s` 进 bin 来绕，
-      不管 libzulerLog 这一类；直接在 `runScript` 里 export 这条更干净。
-    - **`xkeyboard-config` 必须进 targetPkgs**，否则 GUI 在建窗口之前就崩：
-      `xkbcommon: ERROR: failed to add default include path /usr/share/X11/xkb` +
-      `Gdk-ERROR **: …: Failed to create XKB context`（FHS rootfs 里没有 xkb 数据）。
-      26.05 里顶层属性叫 `xkeyboard-config`（`xorg.xkeyboardconfig` 不存在）。
-    - `services.todesk` 这个 nixpkgs 模块照用（StateDirectory 0777 + ProtectSystem=strict），
-      但 **`ProtectSystem=strict` 会把 `/var` 挂成只读**，上游服务日志写 `/var/log/todesk`，
-      所以模块里补了 `LogsDirectory = "todesk"`。端口不用动防火墙：靠出站连接中转服务器。
-    - GUI 是 GTK3 + **只编了 xcb**（二进制里没有 QWayland/GTK Wayland 后端），在 niri 里走
-      xwayland-satellite。Wayland 抓屏走 portal + PipeWire，portal 侧接线见第 22 条（ScreenCast
-      现在指向 portal-wlr）。要排查是否真的抓到画面：`journalctl -u todeskd -f` 看服务日志、
-      `~/.local/share/todesk/Logs/` 看客户端日志。
+32. ToDesk（`modules/nixos/todesk.nix`）：**自己 pin 5.2.3.0**（nixpkgs 只有 4.7.2.0）。
+    - 为什么升 5.x：4.7.2.0 的被控端只抓 X11，本机 niri/Wayland 被控进来是黑屏；5.2.3.0
+      （2026-11-12）才加 Wayland 桌面支持，现在控制/被控都能用。
+    - 包：deb 解包 + `buildFHSEnv`。`/opt/todesk/bin` 必须留在原位被 bwrap 绑进去
+      （三个主程序 RPATH 是 `$ORIGIN`，按 exe 同目录找 `libzrtc.so`）；托盘图标用 nixpkgs 的
+      `libayatana-appindicator` 补 `libappindicator3.so.1`（deb 不带）；desktop 项自己写
+      （deb 那份强制 `LIBVA_DRIVER_NAME=iHD`，本机 AMD 8945H 是 radeonsi，硬解会直接失败）。
+    - **`GDK_BACKEND=x11` 必须设**：GTK3 来自 FHS 里的 nixpkgs（带 Wayland 后端），GUI 只编了
+      xcb 平台插件，不指定会按 `WAYLAND_DISPLAY` 选 Wayland、窗口出来但输入没反应。指定后
+      经 xwayland-satellite 显示，`niri msg windows` 里应见 `App ID: "ToDesk"`。
+      `GDK_SCALE=2`：4.x/5.x 都不认 niri 的 scale 1.6（本机 2880x1800 / 逻辑 1800x1125），
+      按 1:1 物理像素画会偏小；GTK3 没有小数缩放，只能整数 2（相对其它窗口 1.25 倍）。
+      `LD_LIBRARY_PATH=/opt/todesk/bin`：`libzrtc.so` 连 RUNPATH 都没有，缺了报
+      `libzulerLog.so: cannot open shared object file`。
+    - **service 秒退（约 80ms、journal 只剩 `Deactivated successfully`、exit 0）的四个坑**：
+      1. `/var/log/todesk/` 的 xlog 和 `cache/*.mmap3`；`ProtectSystem=strict` 下 `/var` 只读。
+         用 `ReadWritePaths = [ "/var/log" ]`（4.x 还写 `/var/log/todesk_master`、
+         `todesk_slave` 两个**文件**，别用 `LogsDirectory`，它会建成目录）。
+      2. `/tmp/todeskipc`：5.x 服务端 `initIpc` 建的文件套接字（0777）；strict 下 `/tmp` 也
+         只读，bind 失败同样静默 exit 0 → `ReadWritePaths` 补 `/tmp`。
+      3. GUI↔service 的 IPC 要能看到这个套接字 → `PrivateTmp = lib.mkForce false`（默认
+         true 会把它困在 service 私有 /tmp 里，表现就是「窗口能开、键鼠完全没反应」）。
+         代价：本机任何用户都能连这个 0777 套接字（单用户桌面可接受）。
+      4. `HOME=/var/lib/todesk`：service 以 root 跑，初始化 `~/.local/share/todesk_master` /
+         `todesk_sos` 时撞上 `ProtectHome=read-only` + `ProtectSystem=strict` 的只读 `/root`，
+         静默 exit 0（连 xlog 都不写）；指到 StateDirectory（0777、bwrap 的 `--bind /var /var`
+         可写侧）绕开。
+    - 排查：客户端日志 `~/.local/share/todesk/Logs/client_*.xlog`（腾讯加密，别去 grep），
+      服务侧 `journalctl -u todeskd -f`。4.x 的 config/mmkv 备份在 `/var/lib/todesk/*.4x-bak`，
+      config.ini 由 GUI 和 root 的 service 共用（`StateDirectory` 0777）。
+    - **已知限制：部分弹框/菜单点开闪一下立即关闭**。5.x UI 是 GTK3 混 Chromium 组件，
+      弹框是 X11 override-redirect/独立窗口；在 niri 的 xwayland-satellite 下拿不到预期的
+      焦点/指针 grab，收到 focus-out 就按取消处理。4.x 纯 GTK3 也有同类 X11 输入问题；
+      彻底修得动 niri/XWayland 或应用本身，暂不处理。
+    - 上游下载口（`dl.todesk.com` / `newdl.todesk.com`）在腾讯 EdgeOne 机器人挑战后面：
+      默认 UA 拿到几 KB JS 挑战页且 **HTTP 200**，必须带浏览器 UA（模块的 `curlOptsList`）；
+      升级 = 改 version + 用同一 UA 的 curl 下载算 hash（命令在模块注释里）。
 
 ## 9. 改动流程（checklist）
 

@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
   # ToDesk —— 闭源远程桌面（unfree，只有 x86_64-linux）。和其它上游 deb 包（flclash.nix /
@@ -167,8 +167,9 @@ let
     ];
 
     # 只做入口分派。**不要**照抄 nixpkgs 那份的 LIBVA_DRIVER_NAME=iHD（理由同上面 desktop
-    # 文件那段）；GDK_BACKEND=x11 也不用设 —— 这个 GUI 本来就只编了 xcb，niri 会话里走
-    # xwayland-satellite。
+    # 文件那段）。GDK_BACKEND=x11 必须设：GTK 来自 FHS 里的 nixpkgs gtk3，带 Wayland 后端，
+    # 不指定时会跟着 WAYLAND_DISPLAY 选 Wayland；上游 deb 自己的 .desktop 也写死了
+    # GDK_BACKEND=x11。指定 x11 后经 xwayland-satellite 显示（4.x 同款路径，输入已验证）。
     #
     # LD_LIBRARY_PATH 那条是必需的：主程序的 RUNPATH 只有 $ORIGIN，而 libzrtc.so
     # （NEEDED libzulerLog.so / libva.so.2 / libmfx.so.1，都在同目录）**连 RUNPATH 都没有**。
@@ -177,6 +178,7 @@ let
     #     libzulerLog.so: cannot open shared object file: No such file or directory
     # 上游 deb 的 postinst 是把缺的库 **ln -s 进 bin** 来绕的，没管这几个 —— 直接给路径更省事。
     runScript = pkgs.writeShellScript "ToDesk.sh" ''
+      export GTK_IM_MODULE=gtk-im-context-simple
       export LD_LIBRARY_PATH="/opt/todesk/bin''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       if [ "''${1-}" = 'service' ]; then
         exec /opt/todesk/bin/ToDesk_Service
@@ -198,8 +200,18 @@ in
   # 被控端守护进程。nixpkgs 这个模块已经处理好了 StateDirectory（0777，GUI 和 root 的
   # service 共用 config.ini）、ProtectSystem=strict 那一套，只要把 package 换成自己 pin 的。
   #
-  # 额外补 LogsDirectory：上游把服务日志写到 /var/log/todesk，而 ProtectSystem=strict 会把
-  # /var 整个挂成只读，不声明这个目录日志就写不进去。
+  # 两处 5.x 专属的覆盖：
+  #   - ReadWritePaths = [ "/var/log" "/tmp" ]：ToDesk_Service 启动时就要往 /var/log/todesk/
+  #     写 xlog 和 cache/*.mmap3；ProtectSystem=strict 下 /var 只读，写不进去时它**静默
+  #     exit 0**（journal 只剩 Deactivated successfully）。用 ReadWritePaths 而不是
+  #     LogsDirectory，是因为 4.x 的日志还写过 /var/log/todesk_master、todesk_slave
+  #     两个**文件**，LogsDirectory 会把它们建成目录；放开整个 /var/log 更省事。
+  #     /tmp 则是 5.x 服务端建 IPC 文件套接字 /tmp/todeskipc 的位置；strict 下 /tmp 同样
+  #     只读（PrivateTmp=false 只保证可见，不保证可写），bind 失败也是静默 exit 0。
+  #   - PrivateTmp = false：5.x 的 GUI↔service IPC 是 service 在 /tmp/todeskipc 建的
+  #     文件套接字（initIpc，mode 0777）。systemd 默认 PrivateTmp=true 会把它困在
+  #     service 的私有 /tmp 里，用户态 GUI 看不到 —— 表现就是窗口能开、键鼠完全没反应。
+  #     代价：这个套接字本机任何用户都能连（单用户桌面可接受）。
   #
   # 端口不用动防火墙：ToDesk 靠出站连接中转服务器，不需要入站放行。
   services.todesk = {
@@ -207,7 +219,17 @@ in
     package = todesk;
   };
 
-  systemd.services.todeskd.serviceConfig.LogsDirectory = "todesk";
+  systemd.services.todeskd.serviceConfig = {
+    ReadWritePaths = [ "/var/log" "/tmp" ];
+    PrivateTmp = lib.mkForce false;
+  };
+
+  # 5.x 服务端启动时会初始化 `~/.local/share/todesk_master` / `todesk_sos`；以 root 跑时
+  # 这是 `/root`，而 nixpkgs 模块给的 ProtectHome=read-only + ProtectSystem=strict 让它只读，
+  # 初始化失败后静默 exit 0（journal 只剩 Deactivated successfully，连 xlog 都不写）。
+  # 把手动验证过的 root 跑法（unit 环境、无 hardening，5 秒仍存活）搬进 unit：HOME 指到
+  # StateDirectory（0777，且落在 bwrap 的 `--bind /var /var` 可写侧），绕开只读的 /root。
+  systemd.services.todeskd.environment.HOME = "/var/lib/todesk";
 
   # FHS wrapper（buildFHSEnv）只产出 bin/todesk，share/ 不透传，所以 desktop 项与图标
   # 必须在这里单独挂进 profile（否则 niri / 任何 launcher 里都搜不到 ToDesk）。
