@@ -138,7 +138,7 @@ nixfmt <file.nix>
 | `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
 | `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
-| `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.05 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条） |
+| `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.05 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
 
 ## 5. dotfiles 的挂载方式（决定改完要不要 rebuild）
 
