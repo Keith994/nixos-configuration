@@ -115,7 +115,7 @@ nixfmt <file.nix>
 | `shell.nix` | zsh：fzf-tab、自动建议、语法高亮、history、别名 `nr/nb/nc/nu/nup/nixcfg`（`nr`/`nb`/`nu`/`nup` 包了代理，`nc` 刻意没包）；末尾 `source ~/.ai-api.zsh`（仓库外密钥）；`home.sessionPath` 前插 `~/.local/share/npm-global/bin`（qmd，见第 27 条） |
 | `cli.nix` | fzf、zoxide、eza、bat、direnv(+nix-direnv)，以及 ripgrep/fd/jq/htop/btop 等 |
 | `open.nix` | 终端的 `open`（`writeShellApplication`）：按 MIME 挑程序 —— 目录→yazi、URL→xdg-open、`text/*` 与源码→nvim(前台)、图片→imv、音视频→mpv、PDF→zathura/mupdf/okular、Office→libreoffice，其余兜底 xdg-open。**程序一律按 PATH 探测、不写进 `runtimeInputs`**（nvim/mpv/imv/yazi 由别的模块装，重复声明会多拉闭包，且 mpv 会绕开 `media.nix` 那个挂了 mpris 的 override）。不直接 alias 到 `xdg-open` 的原因：`~/.config/mimeapps.list` 是仓库外手工文件，里面只有 `image/*`→imv 和 http(s)→Chrome，`text/plain` / Office / pdf 都没默认项（见第 8 节第 10 条） |
-| `git.nix` | `programs.git`：main 分支、fetch.prune、editor=nvim、ignore 规则；身份信息从 `~/.config/git/local.conf` include |
+| `git.nix` | `programs.git`：main 分支、fetch.prune、editor=nvim、ignore 规则；身份信息从 `~/.config/git/local.conf` include。外加 `programs.gh`（GitHub CLI）：`gitCredentialHelper` 让 https 远程 push/pull 复用 gh 的 token。HM 会**无条件**生成 store 版的 `~/.config/gh/config.yml`（`gh config set` 因此报 read-only），这里用 `xdg.configFile."gh/config.yml".enable = mkForce false` 把管理整个关掉 —— gh 自己写 `~/.config/gh/{config,hosts}.yml`，**都不入库**（aliases 会带私有仓库名、hosts 是明文 token） |
 | `starship.nix` | starship 提示符；`~/.config/starship.toml` 是指向 `dotfiles/starship/starship.toml` 的 out-of-store 软链（**必须可写**：noctalia 每次换壁纸都往里注入调色板块，所以那个文件被忽略、手写原始版跟踪在 `starship.toml.orig`；activation 在它缺失时从 `.orig` 播种）；`configPath` 必须与文件落点一致（见第 8 节第 2 条） |
 | `nvim.nix` | EDITOR/VISUAL=nvim、`vi`/`vim` 别名、编译依赖；`~/.config/nvim` 软链到仓库 |
 | `ghostty.nix` | ghostty（nixpkgs 稳定版）+ zsh 集成；整个 `dotfiles/ghostty` **目录** out-of-store 软链（config 里的相对路径 `shader/`、`themes/` 和 noctalia 写的 `themes/noctalia` 都得落在仓库里，见第 5、8 节；nightly 试过，见第 8 节第 6 条） |
@@ -155,6 +155,7 @@ nixfmt <file.nix>
 | `claude/statusline.sh`、`claude/cn-holidays.txt`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/claude/…`，落点 `~/.claude/statusline.sh` 与 `~/.claude/cn-holidays.txt`；**不**整目录链 `~/.claude`（里面有 projects/sessions/plugins 等运行态，且 `settings.json` 被 bili 写托管块） | 否，保存即生效（Claude Code 下一步刷新就重跑脚本）；节假日清单在**下一次状态栏刷新**时生效，但缺这个文件时脚本不会报错，只是节假日按工作日算 |
 | `cny/rate.sh`、`pi/extensions/cny-cost.ts`（单文件） | 分别落到 `~/.local/bin/cny-rate` 与 `~/.pi/agent/extensions/cny-cost.ts`。汇率缓存在 `~/.cache/cny/`（仓库外），pi 那侧的 `~/.pi/agent/` 还有 settings.json 和 npm 装的插件，所以同样只链单文件 | 否；但 pi 侧扩展是**会话启动时加载**的，改完要 `/reload` 或重开 pi |
 | `rime` | 自定义 activation 拷贝（见第 6 节） | 是 |
+| `gh/config.yml` | **不在仓库里**：`xdg.configFile."gh/config.yml".enable = mkForce false`，由 gh 自己写 `~/.config/gh/config.yml`（仓库外、完全可写）。默认值不丢（`editor` 空 → 回退 `$EDITOR`=nvim） | 是（改的是 HM 开关），之后改 gh 配置只需 `gh config set` |
 
 `mkOutOfStoreSymlink` 把**绝对路径**写死成 `${config.home.homeDirectory}/nix-config/dotfiles/...`，
 所以仓库必须留在 `~/nix-config`；换目录要同步改 `modules/home/` 下的 `nvim.nix`、`ghostty.nix`、
@@ -415,16 +416,18 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       打了 XDG 路径补丁），所以第一次启动需要能连上 GitHub 拉内核；
     - 它不在 cache.nixos.org 上（`meta.hydraPlatforms = [ ]`），首次 rebuild 要本地编 pnpm 前端 +
       Go/wails，很慢（是编译，不是下载，别指望换镜像能加速）；
-    - GUI 由 `dotfiles/niri/startup.kdl` 的 `spawn-at-startup "GUI.for.SingBox"` 拉起；
+    - **当前不在启动项里**：`dotfiles/niri/startup.kdl` 那行已注释，改由 FlClash 常驻（见下一条）；
     - 代理的 mixed-port 统一是 **10800**（HTTP / SOCKS5 共用）：`modules/home/shell.nix` 的
       `vpn` 别名、`modules/home/noctalia.nix` 的 `noctalia-proxy`、`dotfiles/niri/environment.kdl`
       里的注释都指它。改端口要一起改；
     - 它不开系统代理（非 GNOME 桌面也不该依赖 gsettings），所以需要外网的程序（nix 命令、noctalia、
       kubectl 等）各自显式指向 mixed-port。
     - `modules/home/flclash.nix` 里还装了 **FlClash**（同一个 clash-meta 系列的另一种图形壳，Flutter +
-      GTK3、自带 FlClashCore 内核，自己 pin 上游 deb，见第 30 条）：**不进** `startup.kdl`，所以常驻的
-      仍然只有 GUI.for.SingBox。它的 mixed-port 默认 7890，真想换过去要先把端口改成 10800（否则
-      `vpn` 别名 / noctalia-proxy 就指着没人监听的端口了），而且两个别同时开 —— TUN 与路由规则会互抢。
+      GTK3、自带 FlClashCore 内核，自己 pin 上游 deb，见第 30 条）：`startup.kdl` 现在是
+      `spawn-at-startup "FlClash"`，GUI.for.SingBox 那行注释掉 —— **常驻的只有 FlClash**，两个都别同时开
+      （TUN 与路由规则会互抢）。它的 mixed-port 默认 7890，必须在 FlClash 里改成 **10800**（否则
+      `vpn` 别名 / noctalia-proxy 就指着没人监听的端口了）；这个端口是运行态设置（`~/.config/FlClash`），
+      不在仓库里，换机器要手动设。
 16. 光标主题统一成 `Bibata-Modern-Ice`、尺寸 24，**三处字面量必须一致**：
     `modules/nixos/icons.nix`（装包，system 级是为了 greeter 用户也解析得到）、`modules/nixos/greetd.nix`
     （`greeter.toml` 的 `cursor.theme` / `cursor.size`）、`dotfiles/niri/environment.kdl` 的
@@ -887,8 +890,9 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - **自更新在这里必然失败**：界面的「检查更新」会下载新包并替换自身，而 `$out` 在 store 里只读、
       也没法声明式换成另一个 store 路径。同理它写 `/etc/systemd/system/flclash-helper.service` 的
       **TUN 模式也装不起来**（NixOS 的 `/etc` 只读），界面上表现为
-      `failed to launch elevated helper installation`。本机 TUN 一直由 GUI.for.SingBox 负责，FlClash 就按
-      mixed-port 模式用；真要它的 TUN 得另写一个 NixOS 服务把 `FlClashHelperService` 声明式跑起来。
+      `failed to launch elevated helper installation`。它现在是 `startup.kdl` 里唯一的代理前端，但**只按
+      mixed-port 模式用**（mixed-port 要设成 10800，见第 15 条）；要 TUN 得另写一个 NixOS 服务把
+      `FlClashHelperService` 声明式跑起来。
     - 打包姿势（和 `dbx.nix` / `sqlkit.nix` 一致，但多两个 Flutter 特有的点）：
       ① 保持 **`/opt/FlClash` 这套 bundle 布局**（`FlClash` + `FlClashCore` + `FlClashHelperService`
       + `lib/` + `data/`）—— Flutter embedder 按 exe 所在目录找 `lib/` 和 `data/`，搬到 `$out/lib` 就起不来；
