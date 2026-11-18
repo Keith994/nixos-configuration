@@ -26,7 +26,12 @@ in
   # 本机 `npm prefix -g` 指向 nodejs-slim 的 store 路径，是只读的，`npm i -g` 会直接失败。
   # prefix 在 ~/.npmrc 里设成 ~/.local/share/npm-global，这里只负责把它挂上 PATH ——
   # 与 devtools.nix 的 ~/.cargo/bin 同一套思路（HM 的 sessionPath 是前插）。
-  home.sessionPath = [ "$HOME/.local/share/npm-global/bin" ];
+  # ~/.dbx/bin 同理：dbx（数据库客户端）的 MCP server 是它自己的安装脚本解出来的
+  # 二进制（不在 nix store 里），且 ~/.zshrc 归 HM 管、脚本追加 PATH 会失败。
+  home.sessionPath = [
+    "$HOME/.local/share/npm-global/bin"
+    "$HOME/.dbx/bin"
+  ];
 
   programs.zsh = {
     enable = true;

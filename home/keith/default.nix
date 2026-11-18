@@ -52,8 +52,11 @@
     #     不能用 pkgs.dbeaver-bin：那个 derivation 的 url 写死了 CE 的 GitHub releases，
     #     而且版本是 26.2.0。EE 走 downloads.dbeaver.net/enterprise/<ver>/。
     #   sqlkit.nix —— SqlKit（Tauri 2 / Apache-2.0），nixpkgs 查无此包，解上游 deb。
+    #   dbx.nix —— DBX（Tauri 2 / Apache-2.0），同上：解上游 deb，不走它家那个
+    #     从源码编的 flake（见文件头注释）。
     ../../modules/home/dbeaver-ee.nix
     ../../modules/home/sqlkit.nix
+    ../../modules/home/dbx.nix
   ];
 
   home.username = username;
