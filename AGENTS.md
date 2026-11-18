@@ -30,7 +30,7 @@ hosts/nixos-adol/
 home/keith/default.nix        # home-manager 入口：imports 列表 + home.* 基础设置
 modules/nixos/*.nix           # 系统级模块
 modules/home/*.nix            # 用户级模块（home-manager）
-modules/home/ai/*.nix         # AI 工具（dsh / pi）
+modules/home/ai/*.nix         # AI 工具（dsh / pi / bili）
 dotfiles/                     # 真实配置文件，按程序分目录
   nvim/  niri/  ghostty/  foot/  tmux/  yazi/  rime/  noctalia/  starship/  fontconfig/  mpv/
 openwiki/                     # 生成的知识库（16 页 + 分类 index），正文入库、运行态不入库（见文末 OpenWiki 段）
@@ -139,6 +139,7 @@ nixfmt <file.nix>
 | `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.05 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
+| `ai/billion-context.nix` | `buildNpmPackage` 打包 billion-context 0.1.213（上游只发预编译 dist，锁文件在同名子目录），产出 `bili` / `bili-proxy`；wrapper 只关自更新（`ACP_AUTO_UPDATE=0`），**不**在里面塞代理 —— 上游出口的代理写在仓库外配置文件里，见第 8 节第 31 条 |
 
 ## 5. dotfiles 的挂载方式（决定改完要不要 rebuild）
 
@@ -907,6 +908,26 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       （`Exec=FlClash %U`、`StartupWMClass=com.follow.clash`），图标只有 128 / 256 两档。
     - `libsecret` 不在 NEEDED 里但必须给：`flutter_secure_storage` 是 dlopen 用的（存订阅 / 口令），
       缺了会在保存凭据时报错，不是启动就崩。
+
+31. billion-context（`modules/home/ai/billion-context.nix`）的**上游出口默认是 direct**，这点和别的程序不一样：
+    - 症状：pi / claude 里报 `502 "acp-proxy failure: upstream-timeout ETIMEDOUT api.openai.com"`（或 api.anthropic.com），
+      而同一台机器的 `curl` 走 10800 明明通 —— **不是网络问题**；
+    - 根因：上游刻意把 `upstreamProxyMode` 默认成 `direct`（#346/#357），而解析顺序里
+      `proxy = BILI_UPSTREAM_PROXY ?? (direct ? "" : …)`：mode 是 direct 时**顶层 `proxy` 和
+      `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` 全都不读**。所以「进程里明明有代理变量」不等于 bili 会用；
+    - 还有个容易误判的点：launcher 派生 daemon 时 `stripInheritedProxy` 会把标准代理变量**剥掉**
+      （只留 `BILI_INHERITED_*` 一份快照），所以 `export HTTPS_PROXY` 再 `bili` 也带不进去；
+    - **本仓库的口径：代理写在仓库外配置文件，不进 flake**。`~/.config/billion-context/billion-context.json` 里
+      加一行 `"upstreamProxy": "http://127.0.0.1:10800"` 即可 —— 有它时 mode 自动算成 `manual`，
+      `bili` 派生的 launcher / daemon 与 pi 的**进程内**引擎（`BILLION_CONTEXT_PROXY=http://billion-context.inline`，
+      不起独立端口，读同一份 fileConfig）都吃这一条，所以不用给 `bili` 或 `pi` 套 wrapper；
+      代价是这台机器的该文件不进版本库，换机器要自己补（同第 1 条的其它仓库外文件）；
+    - 等价写法备份：命令行 `bili -F http://127.0.0.1:10800 <client>`（`-F` 必须写在 client 名**之前**，留给临时排查），
+      或 env `BILI_UPSTREAM_PROXY` / `BILI_UPSTREAM_PROXY_MODE=auto`（后者让 direct 改成回落到标准代理变量）；
+      优先级 env > Web UI manual > 顶层 `proxy`，所以临时想换出口用 env 覆盖就行；
+    - 细节：必须是 `http://`（SOCKS5 会被拒，clash 的 mixed-port 本身就吃 http）；指回 bili 自己端口会被
+      当成环路忽略；空字符串 = 显式 direct。配置在**启动时**读，改完要重开那次 launch（`bili pi` 每次起新实例，
+      不用管其它已经跑着的 daemon）。
 
 ## 9. 改动流程（checklist）
 
