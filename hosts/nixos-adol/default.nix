@@ -22,6 +22,8 @@
       ../../modules/nixos/ollama.nix
       ../../modules/nixos/docker.nix
       ../../modules/nixos/tailscale.nix
+      # ToDesk：闭源远程桌面，包自己 pin（26.05 的 4.7.2.0 不支持 Wayland）。
+      ../../modules/nixos/todesk.nix
       ../../modules/nixos/packet-capture.nix
       ../../modules/nixos/vmware-host.nix
     ];

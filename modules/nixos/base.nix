@@ -88,6 +88,11 @@
       # 注意别和 nixpkgs 的 dbeaver-bin 混 —— 那个是 CE、Apache-2.0、不用放行。
       # 见 modules/home/dbeaver-ee.nix。
       "dbeaver-ee"
+
+      # ToDesk（远程桌面）：闭源二进制，自己 pin 上游 5.x deb（nixpkgs 那份 4.7.2.0
+      # 不支持 Wayland），meta.license 在模块里显式写成 unfree，所以这里要放行。
+      # 见 modules/nixos/todesk.nix。
+      "todesk"
     ];
 
   # pnpm 10 在 nixpkgs 里被标成 insecure（一批 CVE），不放行会**直接求值失败**：
