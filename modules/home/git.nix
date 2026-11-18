@@ -1,5 +1,30 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 
+let
+  # gh 是 Go 程序（net/http），只读 `HTTPS_PROXY` / `HTTP_PROXY` 环境变量，
+  # **不认** git 的 `http.proxy` —— 所以 `git push` 能走代理不代表 `gh api` 也能。
+  # 套一层 wrapper：10800 在监听（clash 开着）就注入代理，否则直连，
+  # 避免 clash 没起时 gh 因为连不上代理直接失败（本机直连 GitHub 时好时坏，
+  # 但 api.github.com 通常还能碰）。
+  # 注意这层代理会被 gh 拉起的 git 子进程继承（`gh repo clone` / `gh pr checkout`），
+  # 这是想要的：同一条命令里别一半走代理一半直连。
+  ghWrapped = pkgs.writeShellApplication {
+    name = "gh";
+    text = ''
+      # 只看端口能不能 accept，不发 HTTP 请求（本机命令感知不到这一下）
+      if (exec 3<>/dev/tcp/127.0.0.1/10800) 2>/dev/null; then
+        exec 3<&- 3>&-
+        export HTTPS_PROXY="http://127.0.0.1:10800"
+        export HTTP_PROXY="$HTTPS_PROXY"
+        # 本机 / 局域网不要绕代理
+        : "''${NO_PROXY:=localhost,127.0.0.1,::1}"
+        export NO_PROXY
+      fi
+
+      exec ${pkgs.gh}/bin/gh "$@"
+    '';
+  };
+in
 {
   programs.git = {
     enable = true;
@@ -41,6 +66,11 @@
   # hosts.yml（存 token）同样不接管：明文凭据只该由 `gh auth login` 写在仓库外。
   programs.gh = {
     enable = true;
+
+    # 用上面那层 wrapper 代替 pkgs.gh：它只多一件事 —— 按 10800 是否在监听注入代理，
+    # 然后 exec 真正的 gh。git 的 credential helper 也指向这里（见 gh.nix:189），
+    # 那个子命令不发网络请求，多一次本机 connect 检查无感。
+    package = ghWrapped;
 
     # 让 https 形式的 git push/pull 直接用 gh 的 token，不再单独配 PAT。
     # 这个版本 HM 里本来就默认 true（gh.nix:122），写出来只是明示。
