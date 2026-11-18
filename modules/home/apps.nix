@@ -38,6 +38,9 @@
     # 4) GTK/WebKit 原生 Wayland，不需要额外包装参数。
     pkgsUnstable.gui-for-singbox
 
+    # FlClash 不在 apps.nix 里（26.05 只有 0.8.92，unstable 已删包），它自己 pin 上游 0.9.3 的
+    # deb，见 modules/home/flclash.nix。
+
     # wechat 不在这里：它要用 unstable 的包、还得单独塞 QT_IM_MODULE（不塞就一个中文都
     # 打不进去），见 modules/home/wechat.nix。
    

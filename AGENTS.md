@@ -131,7 +131,8 @@ nixfmt <file.nix>
 | `iot.nix` | 物联网 / 串口 / MQTT / Redis 一组：`mqttui`、`mosquitto`（只要客户端）、**`redis`**（只要 `redis-cli`）、`mbpoll`、`picocom`（keith 不在 `dialout` 组，现在要 sudo）、`socat`。broker 与 Redis server 都不走 NixOS service，统一在 docker 里（见 `deploy/` 那节） |
 | `network.nix` | 网络排查一组：`nmap`（connect 扫描不需要特权）、`iperf3`（只当客户端，5201 没放行）、`grpcurl`。抓包那两个在系统层，见 `modules/nixos/packet-capture.nix` |
 | `browsers.nix` | 两个浏览器：`programs.chromium` + `pkgs.google-chrome`（强制 Wayland 与 fcitx5 IME）；`inputs.zen-browser` 的 `programs.zen-browser` 模块（beta 通道，命令行 `zen-beta`；nixpkgs 里没有这个包，见第 8 节第 12 条）。两个都**没**抢默认浏览器 |
-| `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了 |
+| `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。FlClash 不在这个文件里（见下一条） |
+| `flclash.nix` | FlClash 0.9.3（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
 | `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.05 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
 | `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
@@ -420,6 +421,10 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       里的注释都指它。改端口要一起改；
     - 它不开系统代理（非 GNOME 桌面也不该依赖 gsettings），所以需要外网的程序（nix 命令、noctalia、
       kubectl 等）各自显式指向 mixed-port。
+    - `modules/home/flclash.nix` 里还装了 **FlClash**（同一个 clash-meta 系列的另一种图形壳，Flutter +
+      GTK3、自带 FlClashCore 内核，自己 pin 上游 deb，见第 30 条）：**不进** `startup.kdl`，所以常驻的
+      仍然只有 GUI.for.SingBox。它的 mixed-port 默认 7890，真想换过去要先把端口改成 10800（否则
+      `vpn` 别名 / noctalia-proxy 就指着没人监听的端口了），而且两个别同时开 —— TUN 与路由规则会互抢。
 16. 光标主题统一成 `Bibata-Modern-Ice`、尺寸 24，**三处字面量必须一致**：
     `modules/nixos/icons.nix`（装包，system 级是为了 greeter 用户也解析得到）、`modules/nixos/greetd.nix`
     （`greeter.toml` 的 `cursor.theme` / `cursor.size`）、`dotfiles/niri/environment.kdl` 的
@@ -872,6 +877,32 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       不报错，那天按普通工作日算（偏保守）。
     - 兜底：transcript 不可读 / 超过 20MB / 出现表里没有的模型（且真有 token 消耗）时，回落到
       claude 给的 `total_cost_usd`（就是那个虚高的数）。`<synthetic>` 这类零消耗行不算未知模型。
+
+30. FlClash（`modules/home/flclash.nix`）：**不要以为它能在应用里自更新，也别指望 nixpkgs 跟版本**。
+    - 版本三条线的现状：26.05 的 `pkgs.flclash` 停在 **0.8.92**（这套代码 26.05 期间不会有新版本）；
+      `pkgsUnstable.flclash` **根本不存在** —— nixpkgs 已把这个包删除，报
+      `error: 'flclash' has been removed due to low number of users and lack of maintenance.`；
+      上游最新稳定版是 **0.9.3**（`0.9.4-pre.*` / `0.9.4-rs.*` 是预览 tag，其中 `-rs` 是另一条 Rust
+      重写的线，别跟）。所以只能自己 pin 上游 `.deb`，版本/hash 写在模块里，升版本 = 改两行 + `nr`。
+    - **自更新在这里必然失败**：界面的「检查更新」会下载新包并替换自身，而 `$out` 在 store 里只读、
+      也没法声明式换成另一个 store 路径。同理它写 `/etc/systemd/system/flclash-helper.service` 的
+      **TUN 模式也装不起来**（NixOS 的 `/etc` 只读），界面上表现为
+      `failed to launch elevated helper installation`。本机 TUN 一直由 GUI.for.SingBox 负责，FlClash 就按
+      mixed-port 模式用；真要它的 TUN 得另写一个 NixOS 服务把 `FlClashHelperService` 声明式跑起来。
+    - 打包姿势（和 `dbx.nix` / `sqlkit.nix` 一致，但多两个 Flutter 特有的点）：
+      ① 保持 **`/opt/FlClash` 这套 bundle 布局**（`FlClash` + `FlClashCore` + `FlClashHelperService`
+      + `lib/` + `data/`）—— Flutter embedder 按 exe 所在目录找 `lib/` 和 `data/`，搬到 `$out/lib` 就起不来；
+      ② 上游自己的 RUNPATH 是 `$ORIGIN/lib`，而 `autoPatchelfHook` 默认会用 store 路径**覆盖**它，
+      插件就找不到同目录的 `libflutter_linux_gtk.so`，所以必须 `appendRunpaths = [ "$ORIGIN" "$ORIGIN/lib" ]`，
+      并用 `preFixup` 里的 `addAutoPatchelfSearchPath $out/opt/FlClash/lib` 把 bundle 自带的 lib 加进搜索路径；
+      ③ `autoPatchelfIgnoreMissingDeps = [ "libjvm.so" ]` 是必要的：`libdartjni.so`（flutter 的 `jni` 插件，
+      只给 Android 用，Linux 上没有任何 ELF 的 NEEDED 指向它）NEEDED 了 `libjvm.so`，为它拖一整个 JDK
+      进闭包不值得。
+    - `$out/bin/FlClash` 只是 wrapper（真身在 `$out/opt/FlClash/FlClash`）：别把两者写成同一路径，
+      否则 bash wrapper 覆盖 ELF 后 exec 自己、无限自举（dbx.nix 里踩过）。desktop 文件用 deb 自带的
+      （`Exec=FlClash %U`、`StartupWMClass=com.follow.clash`），图标只有 128 / 256 两档。
+    - `libsecret` 不在 NEEDED 里但必须给：`flutter_secure_storage` 是 dlopen 用的（存订阅 / 口令），
+      缺了会在保存凭据时报错，不是启动就崩。
 
 ## 9. 改动流程（checklist）
 
