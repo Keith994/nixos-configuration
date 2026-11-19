@@ -16,6 +16,7 @@
       # KDE Connect：配合 modules/home/kdeconnect.nix，这里只负责装包 + 放行 1714-1764。
       ../../modules/nixos/kdeconnect.nix
       ../../modules/nixos/niri.nix
+      ../../modules/nixos/umbriel.nix
       ../../modules/nixos/noctalia.nix
       ../../modules/nixos/greetd.nix
       ../../modules/nixos/fcitx5.nix

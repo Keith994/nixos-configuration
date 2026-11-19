@@ -12,8 +12,8 @@
 | 主机 | `nixos-adol`（`networking.hostName = "adol"`） |
 | 用户 | `keith`（属组 `wheel`、`networkmanager`、`docker`、`pcap`、`wireshark`；后两个是抓包免 sudo 用的，见 `modules/nixos/packet-capture.nix`） |
 | 系统 / stateVersion | `26.05` |
-| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条） |
-| 时区 / 桌面 | `Asia/Shanghai` / niri + Noctalia(v5) + noctalia-greeter 登录器 |
+| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条） |
+| 时区 / 桌面 | `Asia/Shanghai` / niri + Noctalia(v5) + noctalia-greeter 登录器；会话选择器里另有 Umbriel（可选测试会话，默认会话仍是 niri，见第 8 节第 33 条） |
 | 上游远端 | `git@github.com:Keith994/nixos-configuration.git`（本地目录名是 `~/nix-config`） |
 
 只有**一个** host、**一个**用户。`flake.nix` 里硬编码 `system = "x86_64-linux"`、`username = "keith"`，
@@ -32,7 +32,7 @@ modules/nixos/*.nix           # 系统级模块
 modules/home/*.nix            # 用户级模块（home-manager）
 modules/home/ai/*.nix         # AI 工具（dsh / pi / bili）
 dotfiles/                     # 真实配置文件，按程序分目录
-  nvim/  niri/  ghostty/  foot/  tmux/  yazi/  rime/  noctalia/  starship/  fontconfig/  mpv/
+  nvim/  niri/  umbriel/  ghostty/  foot/  tmux/  yazi/  rime/  noctalia/  starship/  fontconfig/  mpv/
 openwiki/                     # 生成的知识库（16 页 + 分类 index），正文入库、运行态不入库（见文末 OpenWiki 段）
 scripts/                      # 手工小工具（nix-update.sh、mqtt.sh、redis.sh），按需软链进 ~/.local/bin
 deploy/                       # 本地服务的 docker compose（不在 Nix 里跑服务）
@@ -101,6 +101,7 @@ nixfmt <file.nix>
 | `compat.nix` | `programs.nix-ld`，用于跑非 Nix 的动态链接二进制；额外塞了 `icu`（mason 的 marksman 这类预编译 .NET 工具要它，见第 8 节第 25 条） |
 | `bluetooth.nix` | BlueZ 调优：`hardware.bluetooth.enable` + `main.conf`（`FastConnectable`、重连策略）+ `input.conf`（键鼠 HID）+ 关掉 `btusb` 的 USB 自动挂起、bluetoothd 自动重启。为什么不放在 noctalia.nix 见第 8 节第 28 条 |
 | `niri.nix` | `programs.niri` + xwayland-satellite + ozone Wayland 环境变量；屏幕共享改走 `xdg.portal.wlr`（nixpkgs 模块默认给的是 portal-gnome + niri 的 Mutter ScreenCast 路径，飞书那类消费端格式协商不上，见第 8 节第 22 条） |
+| `umbriel.nix` | `inputs.umbriel` 的 `programs.umbriel`：装包 + 注册一个 `Name=Umbriel` 的 wayland 会话 + portal（纯增量，默认会话仍是 niri，见第 8 节第 33 条） |
 | `noctalia.nix` | noctalia shell 需要的系统服务：upower、power-profiles-daemon（wifi 在 base.nix，蓝牙在 `bluetooth.nix`） |
 | `greetd.nix` | noctalia-greeter：greetd + `greeter.toml`（tmpfiles）+ AccountsService/polkit（见第 8 节第 8 条） |
 | `fcitx5.nix` | fcitx5 + `waylandFrontend`，rime 引擎用 rime-ice |
@@ -125,6 +126,7 @@ nixfmt <file.nix>
 | `media.nix` | 看图 / 标注 / 播放一组：`pkgs.mpv.override`（挂 `mpvScripts.mpris`，让 noctalia 的媒体组件/媒体键能看到它）+ `dotfiles/mpv/{mpv.conf,input.conf}` 两个**单文件** out-of-store 软链（不整目录链：mpv 往 `~/.config/mpv/watch_later/` 写进度）；`programs.imv`（深色底 + 浮层 + vim 的 `n`/`N` 翻图。**没**配默认打开方式：`~/.config/mimeapps.list` 是仓库外的手工文件，要改直接 `xdg-mime default imv.desktop image/png`）；`programs.satty`（截图标注，只打开已有图片）+ `wl-clipboard`（satty 的 `copy-command` 要 `wl-copy`，顺便给终端用）—— `Mod+Shift+A` 走 `dotfiles/niri/scripts/satty-last.sh` 标注最新一张截图（见第 8 节第 5 条）；`pkgs.mpvpaper` + `pkgs.procps`（视频壁纸，手动开关，见第 8 节第 20 条） |
 | `yazi.nix` | yazi + 预览依赖；整个 `dotfiles/yazi` 目录 out-of-store 软链（`ya pack` 装的东西会直接落进仓库，见第 5 节） |
 | `niri.nix` | 整个 `dotfiles/niri` 目录 out-of-store 软链（noctalia 的 niri 模板要往这个目录写 `noctalia.kdl` 和 include 行，见第 5 节） |
+| `umbriel.nix` | `~/.config/umbriel` → `dotfiles/umbriel` 整目录 out-of-store 软链（noctalia 会写 `noctalia.toml`）；刻意不 import 上游 `homeModules.default`（见第 8 节第 33 条） |
 | `noctalia.nix` | `inputs.noctalia` 的 `programs.noctalia` 模块 + `dotfiles/noctalia/config.toml`（构建期 validate，见第 8 节第 14 条） |
 | `rime.nix` | 见第 6 节「Rime 特例」 |
 | `devtools.nix` | go / **`rustup`**（rustc / cargo / rust-analyzer / rustfmt / clippy 全由它管，见第 8 节第 26 条）/ nodejs（24.x）/ yarn / **pnpm_10** / lazygit / lazydocker / trash-cli / tree-sitter 等。pnpm 刻意钉 10 而不是默认的 11：外部 pnpm 工程的锁文件多是 `lockfileVersion 9.0`，11 会改写它（10 被 nixpkgs 标成 insecure，放行写在 `base.nix`，见第 8 节第 24 条）。Java 一组：`javaJdk`(jdk21) + `JAVA_HOME`、maven、gradle，外加 **`jdt-language-server`**（nvim 的 jdtls 本体，经 `JDTLS_HOME` 暴露）和 **`google-java-format`**（conform 用），后两个为什么不走 mason 见第 8 节第 23 条 |
@@ -148,7 +150,7 @@ nixfmt <file.nix>
 
 | 目标 | 方式 | 改完需要 rebuild？ |
 | --- | --- | --- |
-| `nvim`、`ghostty`、`foot`、`niri`、`yazi`（整目录） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/...` | 否，保存即生效（foot 要重启 server 才读新配置，见第 8 节第 13 条；niri 会自己重载） |
+| `nvim`、`ghostty`、`foot`、`niri`、`yazi`、`umbriel`（整目录） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/...` | 否，保存即生效（foot 要重启 server 才读新配置，见第 8 节第 13 条；niri 会自己重载，umbriel 热重载） |
 | `mpv/mpv.conf`、`mpv/input.conf`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/mpv/*`：**不**整目录链，mpv 要往 `~/.config/mpv/watch_later/` 写播放进度 | 否，保存即生效 |
 | `fontconfig/fonts.conf` | `xdg.configFile` 普通 source，落点 `~/.config/fontconfig/fonts.conf` | 是 |
 | `noctalia/config.toml` | `programs.noctalia.settings` 指向仓库文件，构建期先 `noctalia config validate` 再软链 | 是 |
@@ -161,11 +163,12 @@ nixfmt <file.nix>
 
 `mkOutOfStoreSymlink` 把**绝对路径**写死成 `${config.home.homeDirectory}/nix-config/dotfiles/...`，
 所以仓库必须留在 `~/nix-config`；换目录要同步改 `modules/home/` 下的 `nvim.nix`、`ghostty.nix`、
-`foot.nix`、`media.nix`、`niri.nix`、`yazi.nix`、`starship.nix`。
+`foot.nix`、`media.nix`、`niri.nix`、`yazi.nix`、`umbriel.nix`、`starship.nix`。
 
 目录级 out-of-store 软链（`~/.config/<app>` 整体指向仓库目录）除了"改完不用 rebuild"，还有一个硬需求：
 **noctalia 的主题模板要往这些目录里写文件**（niri 的 `noctalia.kdl` 与 `config.kdl` 里的 include 行、
-foot 的 `themes/noctalia` 与 `foot.ini` 的 include 行、ghostty 的 `themes/noctalia`）。指向只读 store 的软链会让这些写入直接失败（和 rime 是同一类坑，见第 6 节），
+foot 的 `themes/noctalia` 与 `foot.ini` 的 include 行、umbriel 的 `noctalia.toml`、ghostty 的
+`themes/noctalia`）。指向只读 store 的软链会让这些写入直接失败（和 rime 是同一类坑，见第 6 节），
 所以这几个目录一律软链到工作区 —— 生成的文件因此也落在仓库里（哪些该进版本库、哪些刻意忽略，
 见下一小节）。
 
@@ -187,12 +190,13 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 | `niri` | `dotfiles/niri/noctalia.kdl` | 往 `config.kdl` 追加 `include "noctalia.kdl"` |
 | `foot` | `dotfiles/foot/themes/noctalia` | 往 `foot.ini` 插 `include=…` 行 |
 | `ghostty` | `dotfiles/ghostty/themes/noctalia` | 往 `config` 追加/改写 `theme = noctalia`（config 是手写 + 会被改写，照旧跟踪） |
+| `umbriel` | `dotfiles/umbriel/noctalia.toml` | 重写 `config.toml` 的 `[include] files` 行 |
 | `yazi`（**社区**模板） | `dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/` | `apply.sh` 会整份覆盖 `theme.toml` |
 
 - **不要**写 `**/noctalia` / `**/noctalia.*` 这种宽规则：它会连带命中手写的 `dotfiles/noctalia/` 目录，
   而 noctalia 会把那个目录下所有 `*.toml` 合并加载 —— 被忽略就等于"改了配置不生效 / 提交时漏文件"。
 - 代价：这些文件正是各配置里 include 的目标，所以**全新 clone（或 `git clean -xdf`）之后必须先跑一次
-  noctalia 主题**，否则 niri / foot 报 include 缺失、yazi 掉回默认主题。
+  noctalia 主题**，否则 niri / foot 报 include 缺失、umbriel 直接起不来、yazi 掉回默认主题。
 - 只影响运行时渲染、不影响 flake 求值：flake 源码本来就不含未跟踪/被忽略的文件，而运行时读的是
   out-of-store 软链指向的工作区。
 - **`dotfiles/starship/starship.toml` 也属于"被 noctalia 注入"的那一类**，但它走的是另一套办法：
@@ -367,7 +371,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
      （`custom-shader = shader/cursor_warp.glsl` 实测就这样静默失效过），`themes/` 读到的也会是
      仓库外手工拷的那份。
 7. 忽略 niri 的 `machine-custom.kdl` 报错：`config.kdl` 无条件 include 它，而这个文件不进版本库
-   （`.git/info/exclude` 里挡着）。
+   （`.git/info/exclude` 里挡着）。umbriel 的对应物 `machine-custom.toml` 是 `[include.optional]`，
+   缺文件静默忽略、不报错 —— 两件事无关，别混。
 8. `modules/nixos/greetd.nix` 没有用上游的 `services.displayManager.noctalia-greeter` 模块 —— 锁定的 nixpkgs 26.05
    里只有包（`pkgs.noctalia` / `pkgs.noctalia-greeter`）没有模块。两个硬约束：greeter 只读
    `/var/lib/noctalia-greeter/greeter.toml`（用 tmpfiles `L+` 软链进 store），且它靠 `XDG_DATA_DIRS`
@@ -385,8 +390,9 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       `binding="weak"` 的 `sans-serif`，用默认的 `qual="any"` 会把显式 family 请求（`Maple Mono NF CN` /
       `DejaVu Sans` / …）也判成中文/sans-serif，实测 `fc-match` 全部返回霞鹜文楷。
     - 请求带不带 `lang=zh` 取决于**进程的 locale**：niri 会话里由 systemd/D-Bus 拉起的进程是 `en_US`，
-      只有 niri 自己 spawn 的子进程才继承 `environment {}`。排查时用
-      `tr '\0' '\n' < /proc/<pid>/environ | grep LANG` 看进程真实环境。
+      只有 niri 自己 spawn 的子进程才继承 `environment {}`；umbriel 会把 `[environment] LANG=zh_CN.UTF-8`
+      发布到 user manager 和 D-Bus，所以那边几乎全是 `zh` —— 同一份配置在两个会话里字体不一样是预期行为。
+      排查时用 `tr '\0' '\n' < /proc/<pid>/environ | grep LANG` 看进程真实环境。
 12. zen-browser 在 nixpkgs 26.05 里**不存在**，用 `inputs.zen-browser` 那个社区 flake：两个 follows 都要加
     （nixpkgs follows 是为了 autoPatchelfHook 链到版本匹配的系统库，home-manager follows 是为了它的
     mkFirefoxModule 语义跟本地 HM 一致）。装出来的命令是 `zen-beta`，不带包装的 `zen` 不要直接用。
@@ -403,7 +409,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - 运行时配置分两层：`~/.config/noctalia/*.toml`（仓库软链，只读）优先级低，
       `~/.local/state/noctalia/settings.toml`（GUI/IPC 写的）优先级高 —— 改了仓库配置不生效时先看/删后者；
     - **模板选择也在 state 层**：真正生效的是 `settings.toml` 的 `[theme.templates]`（现在
-      `builtin_ids` 里含 niri / foot / ghostty / starship 等 + `community_ids = [ "telegram", "yazi" ]`），仓库那份
+      `builtin_ids` 里含 niri / foot / ghostty / starship / umbriel 等 + `community_ids = [ "telegram", "yazi" ]`），仓库那份
       `dotfiles/noctalia/config.toml` 里的列表只是低优先级默认值。判断"某个模板会不会跑、会写哪些文件"，
       要去看 state 文件 + `~/.local/state/noctalia/community-templates/`；
     - 模板的渲染产物**不入库**（`.gitignore` 按路径忽略，清单见第 5 节），starship 的运行中配置
@@ -430,13 +436,14 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       （TUN 与路由规则会互抢）。它的 mixed-port 默认 7890，必须在 FlClash 里改成 **10800**（否则
       `vpn` 别名 / noctalia-proxy 就指着没人监听的端口了）；这个端口是运行态设置（`~/.config/FlClash`），
       不在仓库里，换机器要手动设。
-16. 光标主题统一成 `Bibata-Modern-Ice`、尺寸 24，**三处字面量必须一致**：
+16. 光标主题统一成 `Bibata-Modern-Ice`、尺寸 24，**四处字面量必须一致**：
     `modules/nixos/icons.nix`（装包，system 级是为了 greeter 用户也解析得到）、`modules/nixos/greetd.nix`
     （`greeter.toml` 的 `cursor.theme` / `cursor.size`）、`dotfiles/niri/environment.kdl` 的
-    `XCURSOR_THEME` / `XCURSOR_SIZE` + `config.kdl` 的 `cursor { xcursor-size 24 }`。
+    `XCURSOR_THEME` / `XCURSOR_SIZE` + `config.kdl` 的 `cursor { xcursor-size 24 }`、
+    `dotfiles/umbriel/config.toml` 的 `[input.cursor].theme`/`size` 与 `[environment]` 里的同名变量。
     不设 `XCURSOR_THEME` 时 xcursor 会去找名为 `default` 的主题（本机没有），于是合成器自己画的
     边缘拖拽/移动光标、以及 Qt / XWayland / Electron 各自回退到内置箭头，看着就是"光标混用"。
-    niri 的 `environment {}` **只在会话启动时生效**，改完要重开会话。
+    niri / umbriel 的 `[environment]`（niri 是 `environment {}`）**只在会话启动时生效**，改完要重开会话。
 17. 单个包吃 unstable 的标准姿势（wechat、gui-for-singbox、pi 都走这套，见第 15、19 条）：
     - `flake.nix` 里有第二个 nixpkgs input `nixpkgs-unstable`（`nixos-unstable`），**不加** follows，
       只 `import` 成一个独立实例 `pkgsUnstable`，经 `specialArgs` 传给系统模块、经
@@ -457,8 +464,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       `/etc/systemd/zram-generator.conf`（`zram-size = 50 / 100 * ram`、zstd、`swap-priority = 5`），
       30Gi 内存 → 15.3Gi 虚拟 swap。它**不预留内存**（空闲约 20KB 内核内存，实测压测 1.2G 峰值也只
       多占 ~10MB），真实容量受物理内存限制（zstd 对匿名页一般 2.5~3.5:1，全填满约吃 5Gi）——
-      所以它是"吸收内存尖峰、推迟 OOM"的保险，**不是**额外内存。本地编译（gui-for-singbox
-      首次 switch 的 Go/wails）和 Chrome / Zen / Electron 的峰值正是靠它兜住；
+      所以它是"吸收内存尖峰、推迟 OOM"的保险，**不是**额外内存。本地编译（umbriel / gui-for-singbox
+      首次 switch 的 C++/Go/Wails）和 Chrome / Zen / Electron 的峰值正是靠它兜住；
     - `boot.kernel.sysctl."vm.swappiness" = 100`：zram 上压缩一页比丢一页 page cache 划算，
       默认的 60 会让内核倾向丢文件缓存而不去压冷匿名页，等于把 zram 闲置着；
     - **代价：不能休眠**（`/sys/power/state` 里有 `disk`，但 cmdline 无 `resume=`、也没有持久化
@@ -508,7 +515,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     按 Zen4 编；8945H 是 Zen4 / family 25，这一档真吃得到）。四个要点：
     - **`overlays.pinned` 只往 `pkgs` 里多塞一个 `cachyosKernels` 属性，不替换本仓库的 nixpkgs**
       （上游实现就是 `final: prev: { cachyosKernels = self.legacyPackages.…; }`，根本不理 `prev`），
-      所以 home-manager 26.05 / noctalia 的 pin 一个都不动，也不会全系统重编。**别换成
+      所以 home-manager 26.05 / noctalia / umbriel 的 pin 一个都不动，也不会全系统重编。**别换成
       `overlays.default`**：那个会拿我们的 nixpkgs 编内核，hash 与上游缓存对不上就得本地跑
       Clang+ThinLTO。同理**别加 `inputs.nixpkgs.follows`**（上游 README 明确要求，补丁是按特定内核
       版本准备的），并且用 `release` 分支而不是默认分支（前者永远指向 CI 已构建、缓存里有的提交）；
@@ -576,7 +583,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       协商得成。接线只改**接口级**的偏好键
       `xdg.portal.config.niri."org.freedesktop.impl.portal.ScreenCast" = "wlr"`（按 `portals.conf(5)`，
       接口级的键优先于 `default`）。**不要**去 `mkForce xdg.portal.extraPortals`：它是列表合并，
-      mkForce 会连带冲掉其它模块通过 `+=` 加进来的 portal；也**不要**改
+      mkForce 会连带冲掉 umbriel 模块 `+=` 进来的 `xdg-desktop-portal-umbriel`（以及其它模块加的 portal）；也**不要**改
       `config.niri.default = [ "gnome" "gtk" ]`（nixpkgs 的 `programs.niri` 模块写死的，动它会影响
       Screenshot / FileChooser 等所有接口）。portal-gnome 照旧装着，照旧管 RemoteDesktop 等；
     - 代价一：**没有窗口共享了**。xdpw 的窗口捕获要 `ext-image-copy-capture-v1`，niri 26.04 没实现
@@ -968,13 +975,28 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       默认 UA 拿到几 KB JS 挑战页且 **HTTP 200**，必须带浏览器 UA（模块的 `curlOptsList`）；
       升级 = 改 version + 用同一 UA 的 curl 下载算 hash（命令在模块注释里）。
 
+33. umbriel 是 noctalia 官方的 wlroots 合成器，**只是会话选择器里的可选测试会话**（greetd 的
+    `session.default` 仍是 `niri`）。要点：
+    - 上游 pin 的是 nixos-unstable，**不加** `inputs.nixpkgs.follows`（它要 wlroots 0.20.1+ / C++23），
+      也没有 cachix —— 首次 switch 要本地编译 umbriel + `xdg-desktop-portal-umbriel`，很慢；
+    - 输入 URL 用 `git+https://` 而不是 `github:`（后者走 `api.github.com`，未认证 60 次/小时的限额一满
+      `nix flake lock` 就 403）；
+    - 配置是 `dotfiles/umbriel/*.toml`（从 niri 的 KDL 逐条翻译，差异清单在 `dotfiles/umbriel/README.md`），
+      键名随上游版本变，改完先 `umbriel config validate -c ~/.config/umbriel/config.toml`（子命令是
+      `config validate`，`umbriel validate` 只打印 help；**warning 也算 exit 1**，目标状态是 0 warning）；
+      已经踩过两次改名：`width/height` → `extent`（`e08cc76`）、animation 段的 `shader = "路径"`
+      → `[effects.preset.*]` + `effect = "名字"`（`82b25e0` 那次全量 `nu` 带进来，症状是自定义动画
+      静默失效、`umbriel effects` 的 Presets 表为空；迁移写法见 README 第 6 节）；
+    - `modules/home/umbriel.nix` 刻意不 import 上游 `homeModules.default`：`programs.umbriel.settings` 只能写
+      单文件、挡不住 `[include]` 引用的同目录文件，而且它会把 umbriel 再装进 `home.packages`。
+
 ## 9. 改动流程（checklist）
 
 1. **定位层**：系统级 → `modules/nixos/`；用户级 → `modules/home/`；纯配置 → `dotfiles/`。
 2. **加包**：优先用 `programs.*` 模块；没有再退到 `home.packages` / `environment.systemPackages`（用 `with pkgs;`）。
 3. **新模块**：写文件后必须在 `home/keith/default.nix` 或 `hosts/nixos-adol/default.nix` 的 `imports` 里注册 —— Nix 不会自动发现。
 4. **风格**：2 空格缩进、nixfmt-rfc-style；函数头写成 `{ pkgs, ... }:`，空一行再写 `{`；注释用中文，解释「为什么」而不是「做了什么」。
-5. **验证**：先 `nix eval ...toplevel.drvPath --impure`；再按需 `nixos-rebuild build` / `switch`（都带 `--impure`）。走 store 软链或构建期读取的改动（`tmux`、`rime`、`noctalia`、`fontconfig`）**必须** rebuild 才生效；`nvim` / `ghostty` / `foot` / `mpv` / `niri` / `yazi` / `starship` 是 out-of-store 软链，保存即生效（见第 5 节表）。
+5. **验证**：先 `nix eval ...toplevel.drvPath --impure`；再按需 `nixos-rebuild build` / `switch`（都带 `--impure`）。走 store 软链或构建期读取的改动（`tmux`、`rime`、`noctalia`、`fontconfig`）**必须** rebuild 才生效；`nvim` / `ghostty` / `foot` / `mpv` / `niri` / `yazi` / `umbriel` / `starship` 是 out-of-store 软链，保存即生效（见第 5 节表）。
 6. **提交**：仓库历史是简短自由格式、无 CI。一次提交只做一件事，别把 `flake.lock` 的大范围更新和功能改动混在一起。
 7. **结构变更顺手更新 `openwiki/`**：新增/删除模块、改 `imports` 列表、改软链方式、新增陷阱这类“会让下一个
    人找错文件”的改动，跑一次 `mode="update"`（做法见文末 OpenWiki 段）。纯参数微调可以不跟。
