@@ -62,9 +62,9 @@ else
   enable_float_animation "random-float" "easeout"
 
   umbriel msg window-toggle-floating
-  umbriel msg window-center
   # umbriel msg window-set-primary-extent:0.8
   # umbriel msg window-set-secondary-extent:0.8
+  # umbriel msg window-center
 
 fi
 

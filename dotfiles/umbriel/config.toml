@@ -153,7 +153,7 @@ follows_mouse = false
 # ── 布局 ─────────────────────────────────────────────────────────────────────
 [layout]
 # niri 默认就是横向滚动的列布局
-mode = "scrolling"
+mode = "master"
 # niri: gaps 0.5 —— umbriel 的 gap 是整数像素，四舍五入成 1
 gap = 1
 # niri: preset-column-widths { proportion 0.5; proportion 1.0; }

@@ -60,6 +60,7 @@ out-of-store 软链，见第 5 节），不用 rebuild、也不用重开会话�
 | —（niri 没有对应物） | `noctalia.toml` | noctalia 主题模板渲染出来的调色板，**不入库**（见第 5 节）；`[include] files` 里列着它，缺失则 umbriel 启动失败 —— 全新 clone 后要先跑一次主题 |
 | `scripts/satty-last.sh` | `scripts/satty-last.sh` | **原样复用**，它不碰合成器 IPC |
 | `scripts/lock.sh` / `float.sh` / `switch.sh` | 同名脚本 | 逻辑照搬，IPC 换成 umbriel，见第 4 节 |
+| —（niri `Mod+C` 是单一动作 `center-column`） | `scripts/center.sh` | 按当前工作区布局二选一：`scrolling` → `column-center`（滚到视口中央），其它布局 → `window-center`（居中浮动窗口） |
 | —（niri 没有对应物） | `scripts/toggle-layout.sh` | `Mod+D` 切 dwindle ⇄ scrolling，见下面「与 niri 键位的唯一差异」 |
 
 ### 与 niri 键位的唯一差异
@@ -113,6 +114,7 @@ out-of-store 软链，见第 5 节），不用 rebuild、也不用重开会话�
 | `warp-mouse-to-focus` | `input.cursor.follows_focus = true` | umbriel 在跨输出移动/激活时也会 warp，范围略大 |
 | `clipboard { disable-primary; }` | `input.middle_click_paste = false` | 只关"中键粘贴"，不等于整个禁用 primary selection |
 | `debug.honor-xdg-activation-with-invalid-serial` | `general.focus_on_activate = false` | 目的相同（noctalia 通知按钮把窗口点出来），机制不同；**点了通知不聚焦就把它改成 `true`** |
+| `center-column`（Mod+C） | `scripts/center.sh` | 动作分两个：`column-center` 只对 `scrolling` 布局有意义，`window-center` 只动浮动窗口，所以脚本按 `workspaces --json` 的 `layout` 二选一 |
 | `center-visible-columns`（Mod+Shift+C） | `window-center` | umbriel 没有"可见列整体居中"，只能居中浮动窗口 |
 | `screenshot-path` + 内置截图动作 | 无 | 见 3.3 |
 | shadow `softness 40` / `spread 5` / `color "#0007"` | `softness = 40`（其余无） | softness 语义不同（niri 的长度 vs umbriel 0-200 的高斯 sigma），`spread` 无对应键，颜色用 umbriel 默认 `#0000007F`，观感略有差别 |
@@ -274,7 +276,7 @@ community_ids = [ "telegram", "yazi" ]
   | `layout.width_presets` | `layout.extent_presets` |
   | `layout.scrolling.default_width_fraction` | `layout.scrolling.default_extent_fraction` |
   | `window-cycle-width` / `window-cycle-height` | `window-cycle-primary-extent` / `window-cycle-secondary-extent` |
-  | `window-modify-width:<d>` / `window-modify-height:<d>` | `window-modify-primary-extent:<d>` / `window-modify-secondary-extent:<d>` |
+  | `window-modify-width:<d>` / `window-modify-height:<d>` | `window-modify-primary-extent <d>` / `window-modify-secondary-extent <d>` |
   | 平铺规则的 `default_width`（niri `default-column-width`） | `default_scrolling_extent` |
   | 浮动规则的 `default_width` + `default_height` | `default_floating_size = { width, height }`（比例） |
   | 固定像素尺寸的 `default_size = [ w, h ]` | `default_floating_size_px = { width, height }` |
@@ -282,6 +284,12 @@ community_ids = [ "telegram", "yazi" ]
   判据的两处来源：`umbriel msg --help`（动作全表）和包里自带的参考配置
   `/nix/store/*-umbriel-0.1.0/share/umbriel/config.toml`（它自己 validate 是 clean 的）；
   拿不准的键名可以丢进一份临时 toml 里 `umbriel config validate` 试，它会把不认识的键逐条点名。
+- **参数化动作改成空格分隔，不再用 `action:参数`**（当前 pin `d3bff0f`）。旧写法 `spawn:cmd`、
+  `workspace-switch:1`、`column-move-to-workspace:1`、`window-modify-primary-extent:-0.1` 全部是
+  `unknown action ...`（warning，exit 1；合成器照跑，但这些键位静默失效）。现在写成 `spawn cmd`、
+  `workspace-switch 1`、`column-move-to-workspace 1`、`window-modify-primary-extent -0.1`：动作名之后
+  按参数解析，`spawn` 的剩余部分仍当作一条 shell 命令。动作参数里自带的冒号（如
+  `noctalia/mpvpaper:picker`）不受影响。
 - **上游把 animation 段的 `shader = "路径"` 换成了 effect preset 机制**（rev 987 → 1167 之间的改名，
   08 号那次全量 `nu` 带进来的）。旧写法现在是 `unknown key animation.windows_in.shader`，
   validate 直接 `configuration invalid`，**自定义开关/移动动画全部静默失效**（合成器照跑，但

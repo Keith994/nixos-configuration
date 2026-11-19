@@ -5,4 +5,8 @@
 mode = "2880x1800@120"
 scale = 1.6
 transform = "normal"
-workspaces = [ "1", "2", "3" ]
+workspaces = [ "CHAT", "TERMINAL", "WEB" ]
+
+[[workspace]]
+name = "CHAT"
+layout.mode = "stacking"
