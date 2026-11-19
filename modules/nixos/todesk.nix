@@ -177,8 +177,9 @@ let
     #   /opt/todesk/bin/ToDesk_Service: error while loading shared libraries:
     #     libzulerLog.so: cannot open shared object file: No such file or directory
     # 上游 deb 的 postinst 是把缺的库 **ln -s 进 bin** 来绕的，没管这几个 —— 直接给路径更省事。
+    # export GTK_IM_MODULE=gtk-im-context-simple
     runScript = pkgs.writeShellScript "ToDesk.sh" ''
-      export GTK_IM_MODULE=gtk-im-context-simple
+      export GTK_BACKEND=x11
       export LD_LIBRARY_PATH="/opt/todesk/bin''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       if [ "''${1-}" = 'service' ]; then
         exec /opt/todesk/bin/ToDesk_Service
