@@ -26,8 +26,8 @@
 # ── 终端 ─────────────────────────────────────────────────────────────────────
 # niri: Mod+Return 拉 tmux main 会话；Mod+Shift+Return kitty；Mod+Ctrl+Return ghostty 快速终端
 "Mod+Return" = "spawn ghostty +new-window -e tmux new-session -A -s main || ghostty -e tmux new-session -A -s main"
-"Mod+Shift+Return" = "spawn kitty"
-"Mod+Ctrl+Return" = "spawn ghostty +toggle-quick-terminal"
+"Mod+Shift+Return" = "spawn ghostty +new-window"
+"Ctrl+Alt+Return" = "spawn ghostty +toggle-quick-terminal"
 
 # ── 音量 / 亮度（锁屏也能用）─────────────────────────────────────────────────
 # niri 那组 XF86* allow-when-locked=true 一一对应
@@ -41,11 +41,10 @@
 # ── 窗口 / 布局 ──────────────────────────────────────────────────────────────
 "Mod+A" = { action = "overview-toggle", repeat = false }
 "Mod+B" = "spawn footclient --app-id btop_terminal -- btop"
+"Mod+Shift+B" = "spawn footclient --app-id btop_terminal -- lazydocker"
 # niri: center-column。脚本按当前工作区布局二选一：scrolling → column-center（把焦点列滚到视口中央），
 # 其它布局 → window-center（居中浮动窗口），见 scripts/center.sh
 "Mod+C" = { action = "spawn ~/.config/umbriel/scripts/center.sh", repeat = false }
-# niri: center-visible-columns（umbriel 没有"可见列整体居中"，用浮动窗口居中近似，见 README.md）
-"Mod+Shift+C" = "window-center"
 # niri: maximize-column
 "Mod+M" = "window-toggle-maximize"
 # niri: fullscreen-window
@@ -138,10 +137,10 @@
 "Mod+Space" = "spawn noctalia msg panel-toggle launcher"
 "Mod+Shift+Space" = "spawn noctalia msg panel-toggle control-center"
 "Mod+E" = { action = "spawn footclient --app-id yazi_terminal -- yazi", repeat = false }
-"Mod+Shift+E" = { action = "spawn doom +everywhere", repeat = false }
+"Mod+Shift+E" = { action = "spawn luciole", repeat = false }
 "Mod+I" = "spawn noctalia msg settings-toggle"
 "Mod+W" = "spawn noctalia msg panel-toggle wallpaper"
-"Mod+Shift+W" = "spawn noctalia msg panel-toggle noctalia/mpvpaper:picker"
+# "Mod+Shift+W" = "spawn noctalia msg panel-toggle noctalia/mpvpaper:picker"
 "Mod+Shift+Right" = "spawn noctalia msg wallpaper-next"
 "Mod+Shift+Left" = "spawn noctalia msg wallpaper-previous"
 "Mod+Shift+V" = "spawn noctalia msg panel-toggle clipboard"

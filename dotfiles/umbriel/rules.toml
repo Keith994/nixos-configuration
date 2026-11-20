@@ -39,11 +39,6 @@ default_scrolling_extent = 0.555
 match.app_id = "^kitty$"
 default_scrolling_extent = 0.555
 
-# niri rules.kdl: chatbox / obsidian 列宽 0.50
-[[window_rule]]
-match.app_id = "^xyz\\.chatboxapp\\.app$"
-default_scrolling_extent = 0.50
-
 [[window_rule]]
 match.app_id = "^obsidian$"
 default_scrolling_extent = 0.50
@@ -52,6 +47,10 @@ default_scrolling_extent = 0.50
 # 带 title 的那几条在 niri 里本身就是"app-id AND title"，这里保持 AND。
 [[window_rule]]
 match.app_id = "fcitx5"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "dev.noctalia.luciole"
 default_floating = true
 
 [[window_rule]]

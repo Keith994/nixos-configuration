@@ -5,8 +5,18 @@
 mode = "2880x1800@120"
 scale = 1.6
 transform = "normal"
-workspaces = [ "CHAT", "TERMINAL", "WEB" ]
+workspaces = [ "󰭹", "", "󰖟", "", "5", "6", "7", "8"]
 
 [[workspace]]
-name = "CHAT"
+name = "󰭹"
 layout.mode = "stacking"
+[[workspace]]
+name = ""
+layout.mode = "stacking"
+
+[output.HDMI-A-1]
+mode = "1920x1080@60"
+position = [1920,0]
+scale = 1
+transform = "normal"
+workspaces = [ "1", "2", "3", "4"  ]

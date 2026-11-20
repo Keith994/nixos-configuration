@@ -13,7 +13,7 @@ set -euo pipefail
 
 window_id="$(
   umbriel windows --json |
-    jq -r --arg app "$1" '.[] | select(.app_id == $app) | .id' |
+    jq -r --arg app "$1" '.[] | select(.app_id == $app) | select(.output == "eDP-1") | .id' |
     head -1
 )"
 
@@ -23,5 +23,5 @@ if [ -z "$window_id" ] || [ "$window_id" = "null" ]; then
     sh -c "$2" &
   fi
 else
-  umbriel msg "window-focus:$window_id"
+  umbriel msg window-focus $window_id
 fi
