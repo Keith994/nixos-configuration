@@ -15,6 +15,8 @@
     ../../modules/home/tmux.nix
     ../../modules/home/media.nix
     ../../modules/home/devtools.nix
+    # python：uv 管解释器 + direnv 的 use_uv 按目录激活 .venv，入口是 py-pin <版本>
+    ../../modules/home/python.nix
     ../../modules/home/yazi.nix
     ../../modules/home/niri.nix
     ../../modules/home/umbriel.nix

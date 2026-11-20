@@ -31,6 +31,9 @@ in
   home.sessionPath = [
     "$HOME/.local/share/npm-global/bin"
     "$HOME/.dbx/bin"
+    # uv 的 tool 安装目录（`uv tool install ruff` 等）与 cny.nix 的 cny-rate 都落在这里。
+    # 之前这条路径没进 PATH，cny-rate 只能被状态栏按绝对路径调用。
+    "$HOME/.local/bin"
   ];
 
   programs.zsh = {

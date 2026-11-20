@@ -41,6 +41,10 @@ in
       "*.swp"
       "*.swo"
       ".DS_Store"
+      # per-directory python 环境（modules/home/python.nix）：.envrc 要入库，
+      # 但 venv 与 direnv 的缓存都是可重建的运行态。
+      ".venv/"
+      ".direnv/"
     ];
 
     # 姓名/邮箱这种个人信息单独放在本机，

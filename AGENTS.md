@@ -12,7 +12,7 @@
 | 主机 | `nixos-adol`（`networking.hostName = "adol"`） |
 | 用户 | `keith`（属组 `wheel`、`networkmanager`、`docker`、`pcap`、`wireshark`；后两个是抓包免 sudo 用的，见 `modules/nixos/packet-capture.nix`） |
 | 系统 / stateVersion | `26.05` |
-| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条） |
+| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`luciole` → `git+https://github.com/noctalia-dev/luciole`（**不** follows，见第 8 节第 34 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条） |
 | 时区 / 桌面 | `Asia/Shanghai` / niri + Noctalia(v5) + noctalia-greeter 登录器；会话选择器里另有 Umbriel（可选测试会话，默认会话仍是 niri，见第 8 节第 33 条） |
 | 上游远端 | `git@github.com:Keith994/nixos-configuration.git`（本地目录名是 `~/nix-config`） |
 
@@ -100,8 +100,8 @@ nixfmt <file.nix>
 | `icons.nix` | 图标 / 光标主题包：papirus、adwaita（托盘与 symbolic 图标）、`bibata-cursors`（光标本体，装在 system 级是为了 greeter 用户也解析得到，见第 8 节第 16 条）、glib/gsettings-desktop-schemas |
 | `compat.nix` | `programs.nix-ld`，用于跑非 Nix 的动态链接二进制；额外塞了 `icu`（mason 的 marksman 这类预编译 .NET 工具要它，见第 8 节第 25 条） |
 | `bluetooth.nix` | BlueZ 调优：`hardware.bluetooth.enable` + `main.conf`（`FastConnectable`、重连策略）+ `input.conf`（键鼠 HID）+ 关掉 `btusb` 的 USB 自动挂起、bluetoothd 自动重启。为什么不放在 noctalia.nix 见第 8 节第 28 条 |
-| `niri.nix` | `programs.niri` + xwayland-satellite + ozone Wayland 环境变量；屏幕共享改走 `xdg.portal.wlr`（nixpkgs 模块默认给的是 portal-gnome + niri 的 Mutter ScreenCast 路径，飞书那类消费端格式协商不上，见第 8 节第 22 条） |
-| `umbriel.nix` | `inputs.umbriel` 的 `programs.umbriel`：装包 + 注册一个 `Name=Umbriel` 的 wayland 会话 + portal（纯增量，默认会话仍是 niri，见第 8 节第 33 条） |
+| `niri.nix` | `programs.niri` + xwayland-satellite + ozone Wayland 环境变量；`services.gvfs`（Luciole 的回收站/网络位置要靠它，见第 8 节第 34 条）；屏幕共享改走 `xdg.portal.wlr`（nixpkgs 模块默认给的是 portal-gnome + niri 的 Mutter ScreenCast 路径，飞书那类消费端格式协商不上，见第 8 节第 22 条） |
+| `umbriel.nix` | `inputs.umbriel` 的 `programs.umbriel`：装包 + 注册一个 `Name=Umbriel` 的 wayland 会话 + portal（纯增量，默认会话仍是 niri，见第 8 节第 33 条）；另把 umbriel 会话的 `FileChooser` 显式指到 `luciole;gtk`（见第 8 节第 34 条） |
 | `noctalia.nix` | noctalia shell 需要的系统服务：upower、power-profiles-daemon（wifi 在 base.nix，蓝牙在 `bluetooth.nix`） |
 | `greetd.nix` | noctalia-greeter：greetd + `greeter.toml`（tmpfiles）+ AccountsService/polkit（见第 8 节第 8 条） |
 | `fcitx5.nix` | fcitx5 + `waylandFrontend`，rime 引擎用 rime-ice |
@@ -129,6 +129,7 @@ nixfmt <file.nix>
 | `umbriel.nix` | `~/.config/umbriel` → `dotfiles/umbriel` 整目录 out-of-store 软链（noctalia 会写 `noctalia.toml`）；刻意不 import 上游 `homeModules.default`（见第 8 节第 33 条） |
 | `noctalia.nix` | `inputs.noctalia` 的 `programs.noctalia` 模块 + `dotfiles/noctalia/config.toml`（构建期 validate，见第 8 节第 14 条） |
 | `rime.nix` | 见第 6 节「Rime 特例」 |
+| `python.nix` | per-directory python：`uv`（自己管解释器，落在 `~/.local/share/uv/python`）+ 系统兜底的 `python3`（3.13，**只此一个**，多版本靠 uv）+ `py-pin <版本>`（在当前目录写 `.python-version` / `.envrc` 并 `direnv allow`）。direnv 的 `use_uv` 定义在 `~/.config/direnv/lib/uv.sh`，进入目录时按 `.python-version` 创建/重建 `.venv` 并激活。为什么不能像 JDK 那样在 `home.packages` 里堆 python3xx、以及首次下载版本为什么需要代理，见第 8 节第 35 条 |
 | `devtools.nix` | go / **`rustup`**（rustc / cargo / rust-analyzer / rustfmt / clippy 全由它管，见第 8 节第 26 条）/ nodejs（24.x）/ yarn / **pnpm_10** / lazygit / lazydocker / trash-cli / tree-sitter 等。pnpm 刻意钉 10 而不是默认的 11：外部 pnpm 工程的锁文件多是 `lockfileVersion 9.0`，11 会改写它（10 被 nixpkgs 标成 insecure，放行写在 `base.nix`，见第 8 节第 24 条）。Java 一组：`javaJdk`(jdk21) + `JAVA_HOME`、maven、gradle，外加 **`jdt-language-server`**（nvim 的 jdtls 本体，经 `JDTLS_HOME` 暴露）和 **`google-java-format`**（conform 用），后两个为什么不走 mason 见第 8 节第 23 条 |
 | `edge.nix` | 容器 / k8s 一组：`programs.k9s`（refreshRate 放宽到 5s + 鼠标滚轮）、HM 的 `services.podman`（**只做 rootless**，不碰 docker socket；`/etc/subuid` 与 setuid `newuidmap` 本机已具备）、`helm` / `kubectl` / `kubectl-convert` / `kubectx`（HM 没有 `programs.helm` / `programs.kubectl`，只能装包） |
 | `iot.nix` | 物联网 / 串口 / MQTT / Redis 一组：`mqttui`、`mosquitto`（只要客户端）、**`redis`**（只要 `redis-cli`）、`mbpoll`、`picocom`（keith 不在 `dialout` 组，现在要 sudo）、`socat`。broker 与 Redis server 都不走 NixOS service，统一在 docker 里（见 `deploy/` 那节） |
@@ -991,6 +992,60 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       validate 大量 `unknown action`、对应键位静默失效；迁移写法见 README 第 6 节）；
     - `modules/home/umbriel.nix` 刻意不 import 上游 `homeModules.default`：`programs.umbriel.settings` 只能写
       单文件、挡不住 `[include]` 引用的同目录文件，而且它会把 umbriel 再装进 `home.packages`。
+
+34. Luciole（`modules/nixos/luciole.nix` + `inputs.luciole`）是 noctalia 官方的原生 Wayland 文件管理器
+    （C++23 + OpenGL ES，无 Qt/GTK）。要点：
+    - **装在系统层**（上游 `nixosModules.default` + `programs.luciole.enable`），不是 home-manager：
+      NixOS 的 `xdg.portal` 模块把 `NIX_XDG_DESKTOP_PORTAL_DIR` 钉成
+      `/run/current-system/sw/share/xdg-desktop-portal/portals`，而 nixpkgs 给 xdg-desktop-portal 的
+      补丁是“设了 `XDG_DESKTOP_PORTAL_DIR` / `NIX_XDG_DESKTOP_PORTAL_DIR` 就只扫那一个目录、goto out
+      忽略其它所有配置目录”。所以装在用户 profile 里的 `luciole.portal`（`/etc/profiles/per-user/keith/share/…`）
+      对 portal 前端**不可见**，`FileChooser=luciole` 会被当成“未安装”静默跳过、落回 gtk。
+      系统层安装靠 `xdg.portal` 模块的 `environment.pathsToLink = [ "/share/xdg-desktop-portal" … ]`
+      把 `.portal` 链进那个目录。判据：`ls /run/current-system/sw/share/xdg-desktop-portal/portals`
+      里应该有 `luciole.portal`（只有用户 profile 里有 = 白装）。
+    - **umbriel 会话的 FileChooser 要显式写**：xdg-desktop-portal-umbriel 包自带的
+      `share/xdg-desktop-portal/umbriel-portals.conf` 里本来就是 `FileChooser=luciole;gtk`，
+      但 NixOS 会把 `xdg.portal.config.umbriel`（umbriel 模块设的 `default = [ "umbriel" "gtk" ]`）
+      生成到 `/etc/xdg/xdg-desktop-portal/umbriel-portals.conf`，`/etc` 在 `XDG_CONFIG_DIRS` 里、
+      优先级高于包里那份 `share` 版本，缺这一行就只剩 `default=umbriel;gtk` —— 而 `umbriel.portal`
+      的 Interfaces 里没有 FileChooser，于是落回 gtk。所以 `modules/nixos/umbriel.nix` 里单独写了
+      `config.umbriel."org.freedesktop.impl.portal.FileChooser" = [ "luciole" "gtk" ];`。
+      niri 会话仍是 gtk；想让 niri 也用，在 `modules/nixos/niri.nix` 的 `xdg.portal.config.niri`
+      里加同一行再重启 `xdg-desktop-portal`。
+      注意：列在 `portals.conf` 里的后端如果“装了但运行时失败”，portal **不会**回退（`luciole;gtk`
+      的回退只在“luciole 未安装”时生效），而它还很年轻。
+    - 回收站 / SFTP / SMB / WebDAV 靠系统层的 `services.gvfs`（`modules/nixos/niri.nix`）：
+      只装客户端库不够，得让 `gvfsd` / `gvfsd-trash` 能被会话 D-Bus 激活。可选 DNS-SD 发现还要
+      `services.avahi.enable`（没开）。
+    - **不**是默认文件管理器。想要：`xdg-mime default dev.noctalia.luciole.desktop inode/directory`。
+    - 包是**本地编译**（既不在 cache.nixos.org 也没有 cachix），首次 `nr` 要编 C++；也不加
+      `inputs.nixpkgs.follows`（上游自带 nixos-unstable pin，要较新的 wayland-protocols 与 C++23 编译器）。
+    - wrapper 已经把 `ffmpeg` / `ffmpegthumbnailer` / `poppler-utils` / `7zz` / `xdg-terminal-exec` 塞进
+      PATH，所以视频/PDF/加密 7z 缩略图与「在终端打开」开箱可用；终端靠 `xdg-terminal-exec` 自己发现。
+    - 想钉偏好再加 `inputs.luciole.homeModules.default`（`settings` → 构建期 `luciole config validate`）；
+      它会把同一个包再塞进 `home.packages`（同一 store 路径，无害），不传 `settings` 时没必要。
+
+35. per-directory python（`modules/home/python.nix`）：**uv 管版本、direnv 管激活**，不走 pyenv，
+    也别往 `home.packages` 里堆 `python311` / `python312`：
+    - `home.path` 是 `buildEnv` 且没传 `ignoreCollisions`，两个 nixpkgs python 会同时提供
+      `bin/python3` / `bin/python3-config`，装第二个就**构建失败**（同 devtools.nix 里 JDK 那条注释）；
+      所以全局只有一个 `python3`（26.05 = 3.13.x，给 `#!/usr/bin/env python3` 和一次性脚本兜底），
+      多版本一律交给 `uv`：解释器落在 `~/.local/share/uv/python`，不在 store 里、互不冲突，
+      也不需要每个工程写一份 shell.nix；
+    - 用法（目录级）：`py-pin 3.12` → 写 `.python-version` + `.envrc`（`use uv`）并 `direnv allow`；
+      下次进入目录时 direnv 的 `use_uv`（生成在 `~/.config/direnv/lib/uv.sh`）跑
+      `uv venv --python <版本> .venv` 并 `source .venv/bin/activate`。改版本 = 再跑一次 `py-pin`，
+      规则是 `.python-version` 与 `.venv/pyvenv.cfg` 的 `version_info` 前缀不一致就**重建 `.venv`**
+      （venv 是可重建物，不要往里放不可再生的东西）；`.venv/` / `.direnv/` 已在 `git.nix` 的全局
+      ignore 里，`.envrc` 应当入库；
+    - **首次拉某个版本要能出网**：uv 的 CPython 来自 GitHub Releases
+      （`astral-sh/python-build-standalone`），本机直连 github.com 常超时（同第 23 条 mason 那批包），
+      所以先开 FlClash 再 `HTTPS_PROXY=http://127.0.0.1:10800 uv python install 3.12`
+      （或直接 `uv venv` 让它按需下载）。已经在 uv 缓存里的版本不需要网络；
+    - uv 管的是**解释器**，项目依赖还是 `uv add` / `uv sync` 落在 `.venv` 与 `uv.lock`；
+      **不要**在全局 python 上 `pip install`（store 只读，必然报 read-only）。要装跨项目的命令行工具
+      用 `uv tool install <包>`，落点在 `~/.local/bin`（`shell.nix` 的 `sessionPath` 已含它）。
 
 ## 9. 改动流程（checklist）
 
