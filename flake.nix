@@ -53,6 +53,13 @@
       inputs.xdg-desktop-portal-umbriel.url = "git+https://github.com/noctalia-dev/xdg-desktop-portal-umbriel";
     };
 
+    # Luciole：noctalia 官方的原生 Wayland 文件管理器（C++23 + OpenGL ES，无 Qt/GTK）。
+    # 和 umbriel 一样用 git+https 而不是 github:（后者走 api.github.com，未认证 60 次/小时限额）。
+    # 刻意 **不加** inputs.nixpkgs.follows：上游 flake 自带 nixos-unstable pin，包要较新的
+    # wayland-protocols 和 C++23 编译器；跟着本仓库的 nixos-26.05 求值风险更大。
+    # 它没有 cachix 缓存，也不在 cache.nixos.org 上，首次 switch 会本地编译（和 umbriel 同理）。
+    luciole.url = "git+https://github.com/noctalia-dev/luciole";
+
     # CachyOS 内核：Clang + ThinLTO、按 Zen4 编译（接线在 modules/nixos/kernel.nix）。
     # 刻意 **不加** inputs.nixpkgs.follows —— 上游 README 明确要求别覆盖它的 nixpkgs：
     # CachyOS 的补丁是按特定内核版本准备的，跟着本仓库的 nixos-26.05 走会版本错配，

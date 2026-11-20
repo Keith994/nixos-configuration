@@ -17,6 +17,8 @@
       ../../modules/nixos/kdeconnect.nix
       ../../modules/nixos/niri.nix
       ../../modules/nixos/umbriel.nix
+      # Luciole：系统层装（它的 FileChooser portal 后端只有系统闭包里的 *.portal 会被加载）。
+      ../../modules/nixos/luciole.nix
       ../../modules/nixos/noctalia.nix
       ../../modules/nixos/greetd.nix
       ../../modules/nixos/fcitx5.nix

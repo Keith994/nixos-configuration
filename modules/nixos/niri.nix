@@ -9,6 +9,10 @@
     wireplumber.enable = true;
   };
 
+  # 文件管理器（Luciole）的回收站 / SFTP / SMB / WebDAV 走 GIO 的 gvfs 后端：
+  # 只装客户端库不够，得让 gvfsd / gvfsd-trash 能被会话 D-Bus 激活。非 GNOME 会话同样要开。
+  services.gvfs.enable = true;
+
   xdg.portal = {
     wlr = {
       enable = true;
