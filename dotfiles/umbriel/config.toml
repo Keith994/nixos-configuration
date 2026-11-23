@@ -21,6 +21,7 @@ files = [ "outputs.toml", "keybinds.toml", "rules.toml", "animations.toml"]
 # float-animation.toml 由 scripts/float.sh 在 Mod+F 双向切换时短暂生成，动画结束后自动删除。
 files = [ "machine-custom.toml", "float-animation.toml", "noctalia.toml"]
 
+
 # ── 常规 ─────────────────────────────────────────────────────────────────────
 [general]
 # dotfiles/niri/startup.kdl 的 spawn-at-startup 一一对应。
@@ -33,6 +34,7 @@ autostart = [
   "foot --server",
 ]
 
+xwayland_native_resolution = false
 # niri: hotkey-overlay { skip-at-startup; }
 show_cheatsheet = false
 # niri 用 xwayland-satellite，modules/nixos/niri.nix 已经装好并在 PATH 上

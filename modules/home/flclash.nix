@@ -20,11 +20,11 @@ let
   # 但实测是空的，所以以这里的 pin 为准。
   flclash = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "flclash";
-    version = "0.9.3";
+    version = "0.9.4";
 
     src = pkgs.fetchurl {
-      url = "https://github.com/chen08209/FlClash/releases/download/v${finalAttrs.version}/FlClash-${finalAttrs.version}-linux-amd64.deb";
-      hash = "sha256-QGQlQym7OcYonHQ+FuVyauVrWFPobZ+I4BReKvAyNRs=";
+      url = "https://github.com/chen08209/FlClash/releases/download/v${finalAttrs.version}/FlClash-dev-${finalAttrs.version}-linux-amd64.deb";
+      hash = "sha256:72c6b892d7467aefdc67cd8a3b0515fa5a337e88d192d372cda1c21c9d24d47f";
     };
 
     nativeBuildInputs = [

@@ -106,6 +106,8 @@ let
       # 补丁 dbeaver.ini：在末尾（-vmargs 段内）追加 javaagent。
       # 两条都要，顺序与上游 dbeaver.ini 一致。
       printf '%s\n' \
+        '-Dswt.enable.autoScale=true' \
+        '-Dswt.autoScale=200' \
         '-javaagent:${agentJar}' \
         '-Xbootclasspath/a:${agentJar}' \
         >> $out/opt/dbeaver-ee/dbeaver.ini
