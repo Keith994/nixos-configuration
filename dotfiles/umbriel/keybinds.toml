@@ -166,9 +166,9 @@
 # ── 切换或启动应用 ───────────────────────────────────────────────────────────
 # niri 的 switch.sh（niri msg --json windows + jq）已经移植成 umbriel IPC 版本，
 # 用法不变：先按 app_id 找已开的窗口，找不到再启第二个参数里的命令。
-"Mod+8" = "spawn ~/.config/umbriel/scripts/switch.sh google-chrome google-chrome"
+"Mod+g" = "spawn ~/.config/umbriel/scripts/switch.sh google-chrome google-chrome"
 "Mod+9" = "spawn ~/.config/umbriel/scripts/switch.sh logseq logseq"
-"Mod+T" = "spawn ~/.config/umbriel/scripts/switch.sh org.telegram.desktop Telegram"
+# "Mod+T" = "spawn ~/.config/umbriel/scripts/switch.sh org.telegram.desktop Telegram"
 # 注意：niri 里 Mod+D 是 DBeaver，这个键位让给了上面的布局切换，DBeaver 挪到 Mod+Shift+D
-"Mod+Shift+D" = "spawn ~/.config/umbriel/scripts/switch.sh 'DBeaver Enterprise' dbeaver-ee"
+"Mod+Shift+D" = "spawn ~/.config/umbriel/scripts/switch.sh .dbx-wrapped dbx"
 "Mod+N" = "spawn ~/.config/umbriel/scripts/switch.sh Emacs 'emacsclient --alternate-editor= --create-frame'"

@@ -5,7 +5,7 @@
 mode = "2880x1800@120"
 scale = 1.6
 transform = "normal"
-workspaces = [ "󰭹", "", "󰖟", "", "5", "6", "7", "8"]
+workspaces = [ "󰭹", "", "󰖟", "", "5", "6"]
 
 [[workspace]]
 name = "󰭹"

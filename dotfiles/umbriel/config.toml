@@ -150,7 +150,7 @@ follows_focus = true
 
 [input.focus]
 # niri 里 focus-follows-mouse 那行是注释掉的，这里保持关
-follows_mouse = false
+follows_mouse = "off"
 
 # ── 布局 ─────────────────────────────────────────────────────────────────────
 [layout]
