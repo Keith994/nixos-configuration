@@ -30,7 +30,7 @@ hosts/nixos-adol/
 home/keith/default.nix        # home-manager 入口：imports 列表 + home.* 基础设置
 modules/nixos/*.nix           # 系统级模块
 modules/home/*.nix            # 用户级模块（home-manager）
-modules/home/ai/*.nix         # AI 工具（dsh / pi / bili）
+modules/home/ai/*.nix         # AI 工具（dsh / pi / bili / codex）
 dotfiles/                     # 真实配置文件，按程序分目录
   nvim/  niri/  umbriel/  ghostty/  foot/  tmux/  yazi/  rime/  noctalia/  starship/  fontconfig/  mpv/
 openwiki/                     # 生成的知识库（16 页 + 分类 index），正文入库、运行态不入库（见文末 OpenWiki 段）
@@ -144,6 +144,7 @@ nixfmt <file.nix>
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.05 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
 | `ai/billion-context.nix` | `buildNpmPackage` 打包 billion-context 0.1.213（上游只发预编译 dist，锁文件在同名子目录），产出 `bili` / `bili-proxy`；wrapper 只关自更新（`ACP_AUTO_UPDATE=0`），**不**在里面塞代理 —— 上游出口的代理写在仓库外配置文件里，见第 8 节第 31 条 |
+| `ai/codex.nix` | `pkgsUnstable.codex`（26.05 = 0.146.0，unstable = 0.167.1）。OpenAI 官方 coding agent，`codex login` 选「Sign in with ChatGPT」吃 **Plus 订阅额度**（不占 API 计费）—— 这是用上 Plus 的唯一合规路径，Claude Code 只能接 Anthropic Messages 协议端点，ChatGPT Plus 没有这种出口。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
 
 ## 5. dotfiles 的挂载方式（决定改完要不要 rebuild）
 

@@ -25,6 +25,8 @@
     ../../modules/home/ai/deepseek-harness.nix
     ../../modules/home/ai/pi.nix
     ../../modules/home/ai/billion-context.nix
+    # codex：OpenAI 官方 coding agent，`codex login` 走 ChatGPT Plus 订阅额度（不占 API 计费）。
+    ../../modules/home/ai/codex.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
     # FlClash：26.05 只有 0.8.92、unstable 已删包，所以自己 pin 上游 0.9.3 的 deb（同 dbx.nix 套路）；
