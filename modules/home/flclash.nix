@@ -8,8 +8,8 @@ let
   #   - 26.05 里的 `pkgs.flclash` 是 **0.8.92**，而 nixos-unstable 已经把这个包**删了**
   #     （`error: 'flclash' has been removed due to low number of users and lack of
   #     maintenance.`），所以 `pkgsUnstable.flclash` 这条路是死的，也不会再有 backport；
-  #   - 上游最新稳定版是 **0.9.3**（0.9.4 目前只有 `-pre.*` / `-rs.*` 预览 tag，那是
-  #     另一条 Rust 重写的线，别跟）。
+  #   - 上游最新稳定版是 **0.9.5**（0.9.4 只有 `-pre.*` / `-rs.*` 预览 tag，`-rs` 是另一条
+  #     Rust 重写的线，别跟；deb 名也从 0.9.4 的 `FlClash-dev-<ver>-…` 改回了 `FlClash-<ver>-…`）。
   # 结论：只能自己解上游 release 的 `.deb`，套路和 dbx.nix / sqlkit.nix 一样。
   #
   # **内置自动更新在这儿用不了**：FlClash 的「检查更新」会去下载新包并替换自身，
@@ -20,11 +20,11 @@ let
   # 但实测是空的，所以以这里的 pin 为准。
   flclash = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "flclash";
-    version = "0.9.4";
+    version = "0.9.5";
 
     src = pkgs.fetchurl {
-      url = "https://github.com/chen08209/FlClash/releases/download/v${finalAttrs.version}/FlClash-dev-${finalAttrs.version}-linux-amd64.deb";
-      hash = "sha256:72c6b892d7467aefdc67cd8a3b0515fa5a337e88d192d372cda1c21c9d24d47f";
+      url = "https://github.com/chen08209/FlClash/releases/download/v${finalAttrs.version}/FlClash-${finalAttrs.version}-linux-amd64.deb";
+      hash = "sha256:360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8";
     };
 
     nativeBuildInputs = [

@@ -136,7 +136,7 @@ nixfmt <file.nix>
 | `network.nix` | 网络排查一组：`nmap`（connect 扫描不需要特权）、`iperf3`（只当客户端，5201 没放行）、`grpcurl`。抓包那两个在系统层，见 `modules/nixos/packet-capture.nix` |
 | `browsers.nix` | 两个浏览器：`programs.chromium` + `pkgs.google-chrome`（强制 Wayland 与 fcitx5 IME）；`inputs.zen-browser` 的 `programs.zen-browser` 模块（beta 通道，命令行 `zen-beta`；nixpkgs 里没有这个包，见第 8 节第 12 条）。两个都**没**抢默认浏览器 |
 | `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。FlClash 不在这个文件里（见下一条） |
-| `flclash.nix` | FlClash 0.9.3（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
+| `flclash.nix` | FlClash 0.9.5（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
 | `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.05 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
 | `t3code.nix` | T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.05 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
@@ -897,8 +897,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - 版本三条线的现状：26.05 的 `pkgs.flclash` 停在 **0.8.92**（这套代码 26.05 期间不会有新版本）；
       `pkgsUnstable.flclash` **根本不存在** —— nixpkgs 已把这个包删除，报
       `error: 'flclash' has been removed due to low number of users and lack of maintenance.`；
-      上游最新稳定版是 **0.9.3**（`0.9.4-pre.*` / `0.9.4-rs.*` 是预览 tag，其中 `-rs` 是另一条 Rust
-      重写的线，别跟）。所以只能自己 pin 上游 `.deb`，版本/hash 写在模块里，升版本 = 改两行 + `nr`。
+      上游最新稳定版是 **0.9.5**（`0.9.5-pre.*` / `0.9.5-rs.*` 是预览 tag，其中 `-rs` 是另一条 Rust
+      重写的线，别跟；0.9.4 的 deb 还叫 `FlClash-dev-<ver>-…`，0.9.5 改回 `FlClash-<ver>-…`）。所以只能自己 pin 上游 `.deb`，版本/hash 写在模块里，升版本 = 改两行 + `nr`。
     - **自更新在这里必然失败**：界面的「检查更新」会下载新包并替换自身，而 `$out` 在 store 里只读、
       也没法声明式换成另一个 store 路径。同理它写 `/etc/systemd/system/flclash-helper.service` 的
       **TUN 模式也装不起来**（NixOS 的 `/etc` 只读），界面上表现为
