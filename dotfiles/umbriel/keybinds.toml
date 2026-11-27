@@ -146,6 +146,7 @@
 "Mod+Shift+V" = "spawn noctalia msg panel-toggle clipboard"
 "Mod+Ctrl+Alt+B" = "spawn noctalia msg bar-toggle"
 "Alt+Tab" = "spawn noctalia msg window-switcher"
+"Mod+Tab" = "window-focus-last"
 
 # ── 锁屏 / 电源 ──────────────────────────────────────────────────────────────
 # niri: ~/.config/niri/scripts/lock.sh（已移植到 ~/.config/umbriel/scripts/lock.sh）

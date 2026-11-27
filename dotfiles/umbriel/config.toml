@@ -30,7 +30,7 @@ files = [ "machine-custom.toml", "float-animation.toml", "noctalia.toml"]
 autostart = [
   "fcitx5 -r -d",
   "noctalia-proxy",
-  "FlClash",
+  # "FlClash",
   "foot --server",
 ]
 
