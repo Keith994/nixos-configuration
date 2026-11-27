@@ -5,7 +5,7 @@ description: 从改一行配置到生效的完整路径：eval 快速回归、bu
 tags: [workflow, rebuild, flake-update, rollback, impure, generations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
@@ -25,7 +25,7 @@ sources:
     resource: repo://modules/home/starship.nix
   - id: openwiki-source-2dc06d279ad2238c96b8034f
     resource: repo://scripts/nix-update.sh
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 构建、更新与回滚
@@ -112,7 +112,7 @@ nixcfg cd ~/nix-config
 | dsh 插件不兼容被 skip | `dsh plugin --profile web add …` | 插件装在 `$XDG_DATA_HOME/deepseek-harness/profiles/`，不在 flake 里 |
 | mason 的 LSP 装不上 | 给 nvim 配代理，或改走 nixpkgs | mason 的下载由 nvim 自己发，退出即 abort |
 | `cargo`/`rustc` 版本不对 | `rustup default` / `rustup toolchain` | toolchain 在 `~/.rustup`，与 `flake.lock` 无关 |
-| qmd 找不到 | 检查 PATH 与 `__HM_SESS_VARS_SOURCED` | npm 全局包在 `~/.local/share/npm-global`（仓库外，不受 GC 管） |
+| qmd 找不到 | 检查 PATH 与 `__HM_SESS_VARS_SOURCED` | npm 全局包在 `~/.local/share/npm-global`（仓库外，不受 GC 管；`shell.nix` L31-L37 的 `sessionPath` 同时挂了 `~/.dbx/bin` 与 `~/.local/bin`） |
 | rime 改了不生效 | 确认 `build/default.yaml` 被删 | 见 [dotfiles 挂载](../mechanisms/dotfiles-mounting.md) 的 mtime 一节 |
 
 这些位置的共同点：**状态在仓库外、且不在 nix 的管理范围内**。GC 不会清它们，`git status` 看不到它们，新机器上也不会自动重建——所以换机器时必须手工初始化：

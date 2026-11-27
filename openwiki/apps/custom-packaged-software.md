@@ -5,7 +5,7 @@ description: 仓库里五个自己写 derivation 的案例——为什么不用 
 tags: [packaging, derivation, npm, appimage, dbeaver, dsh, upgrade]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-a45bbf6d9e8707892882f786
     resource: repo://modules/home/ai/billion-context.nix

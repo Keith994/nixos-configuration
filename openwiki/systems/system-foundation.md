@@ -1,11 +1,11 @@
 ---
 type: system
 title: 系统基础层：网络、内核、兼容层与设备特权
-description: modules/nixos 里与桌面无关的那一半：NetworkManager 加默认全拦的防火墙与那几个显式放行的端口、zram 作为唯一 swap 及其 swappiness 取舍、CachyOS 内核的 pstate 与"缓存决定一切"的约束、nix-ld 为什么还要额外塞 icu、字体图标包的点名一致性，以及三种设备特权模型（组 / setcap wrapper / systemd 模块自管）的并列对比。
+description: modules/nixos 里与桌面无关的那一半：NetworkManager 加防火墙与那几个显式放行的端口（LocalSend + 本机开发用）、zram 作为唯一 swap 及其 swappiness 取舍、CachyOS 内核的 pstate 与"缓存决定一切"的约束、nix-ld 为什么还要额外塞 icu、字体图标包的点名一致性，以及三种设备特权模型（组 / setcap wrapper / systemd 模块自管）的并列对比。
 tags: [system, networkmanager, firewall, zram, kernel, nix-ld, fonts, docker, ollama, vmware, privileges]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-5aa0bdb44bb756ae47154906
     resource: repo://modules/nixos/base.nix
@@ -33,7 +33,7 @@ sources:
     resource: repo://modules/nixos/vmware-host.nix
   - id: openwiki-source-9b23504502657d5292374759
     resource: repo://modules/nixos/vmware.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 系统基础层
@@ -44,7 +44,10 @@ generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 
 `networking.networkmanager.enable = true`：用 NM 而不是 systemd-networkd，因为桌面 shell 要能改网络（noctalia 的 wifi 组件直接操作 NM），而 systemd-networkd 没有这层运行时 API。
 
-防火墙默认**全拦**，只显式放行 LocalSend 的 TCP/UDP 53317（TCP 传文件、UDP 做组播发现）。不放行时对方**找不到本机**、只能发不能收。注释里还留了一条：组播发现仍然有问题时加 `networking.firewall.checkReversePath = "loose"`。
+防火墙默认**全拦**，只显式放行几个端口（`base.nix` L9-L15）：
+
+- `53317` TCP + UDP：LocalSend（TCP 传文件、UDP 做组播发现）。不放行时对方**找不到本机**、只能发不能收。注释里还留了一条：组播发现仍然有问题时加 `networking.firewall.checkReversePath = "loose"`。
+- `8080` / `8081` / `33060`：本机临时开发用的（scet-restore 的 hub UI、agent `/healthz`、以及 socat 转发到容器 MySQL 3306，供外部测试机连 `scet-edge` / `go-view`）。这三个不属于桌面配置，用完应该收回。
 
 值得注意的"**没**放行"清单——每一个都是有意为之：
 

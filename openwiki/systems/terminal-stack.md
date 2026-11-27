@@ -5,7 +5,7 @@ description: 终端相关模块如何协作：zsh 的补全与历史取舍、nr/
 tags: [terminal, zsh, starship, ghostty, foot, tmux, open, sessionPath]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-e17953c102e012232005ab85
     resource: repo://modules/home/foot.nix
@@ -19,7 +19,7 @@ sources:
     resource: repo://modules/home/starship.nix
   - id: openwiki-source-402a71263c2a6dab489280ac
     resource: repo://modules/home/tmux.nix
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 终端栈
@@ -141,13 +141,20 @@ foot 侧同理（`themes/noctalia` + 往 `foot.ini` 顶部插 `include=…` 行�
 | ghostty | 新窗口即生效（它每次开窗读配置） |
 | foot | **只在启动时读一次**，必须重启 server：`pkill foot` 后重登会话，或手动补一条 `foot --server`。**`SIGUSR1`/`SIGUSR2` 只切 `[colors-dark]`/`[colors-light]`，不是重载配置** |
 
-### 3.3 包来源（与 AGENTS.md 记载不一致，以源码为准）
+### 3.3 包来源：取上游 flake（`inputs.ghostty`）
 
 ```nix
-programs.ghostty.package = pkgsUnstable.ghostty;
+programs.ghostty.package = inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default;
 ```
 
-nixos-26.05 上 ghostty 还钉在 1.3.1，1.4.0 只在 unstable。这里借的是 unstable 的**发布版**，不是当年那个启动黑屏的 nightly tip（那次回退的教训：上游 flake 不要加 `nixpkgs.follows`、其包不在 cache.nixos.org 上、`pkgs.ghostty-bin` 只支持 darwin）。构建走 unstable 那套 GTK/zig 依赖，不碰系统 nixpkgs。
+为什么不再走 `pkgsUnstable.ghostty`：nixos-26.05 钉在 1.3.1，`nixos-unstable` 那条线也落后，而上游 flake 自带 Zig 工具链与 GTK 依赖，能拿到当前发布版（`1.4.1-dev`）。
+
+两条硬约束：
+
+- **不要给 `inputs.ghostty` 加 `nixpkgs.follows`**：上游 `nix/package.nix` 按它自己 pin 的 nixpkgs 构建（Zig 0.17 / GTK 4.22 / fontconfig 2.18），跟随 26.05 会版本错配；它的缓存也是照那份构建的。
+- **substituter 得自己配**：上游 `nixConfig` 作为 input 不生效，`ghostty.cachix.org` 的地址与 key 写在 `modules/nixos/base.nix`。但**别指望一定命中**：实测当前 drv（`9bgz53c6fgnqv9zy4hcl7klacmx20y5k-ghostty-1.4.1-dev+19da8d4-nix`）的 narinfo 是 **404**，tag `v1.4.0` 也是 404，所以首次 `nr` 预期本地 zig build。
+
+历史：2026-09 曾接上游 flake 的 nightly `tip` 分支并配上 `ghostty.cachix.org`，实测**启动后黑屏**，于是整体回滚到 `pkgs.ghostty`。现在接的是上游默认分支的包（不是 nightly），但黑屏风险仍存在——真出问题时把 `package` 那一行改回 `pkgs.ghostty`（并删掉 base.nix 里的 ghostty substituter/key 与 flake.nix 的 input）。其它两条教训依旧成立：`pkgs.ghostty-bin` 只支持 darwin（macOS `.dmg` 重打包），Linux 上没用。
 
 ## 四、tmux：一半构建期读、一半必须显式链接
 

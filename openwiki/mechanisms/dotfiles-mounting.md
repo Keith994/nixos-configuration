@@ -5,7 +5,7 @@ description: 本仓库最核心的机制——为什么用 mkOutOfStoreSymlink �
 tags: [dotfiles, symlink, out-of-store, home-manager, activation, noctalia]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:32:09.025Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
@@ -37,7 +37,7 @@ sources:
     resource: repo://modules/home/tmux.nix
   - id: openwiki-source-3a66a807e17c5a2c6b505e18
     resource: repo://modules/home/yazi.nix
-generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # dotfiles 挂载机制
@@ -128,13 +128,13 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 
 `.gitignore` 按**具体路径**忽略，不用 `**/noctalia*` 这种宽规则——那会连带命中手写的 `dotfiles/noctalia/` 目录，而 noctalia 会把那里所有 `*.toml` 合并加载，被忽略就等于"改了配置不生效 / 提交时漏文件"。
 
-不在版本库内的：`dotfiles/niri/noctalia.kdl`、`dotfiles/foot/themes/noctalia`、`dotfiles/ghostty/themes/noctalia`、`dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/`、`dotfiles/starship/starship.toml`。
+不在版本库内的：`dotfiles/niri/noctalia.kdl`、`dotfiles/foot/themes/noctalia`、`dotfiles/ghostty/themes/noctalia`、`dotfiles/umbriel/noctalia.toml`、`dotfiles/umbriel/float-animation.toml`（Mod+F 切浮动时由 `float.sh` 短暂生成）、`dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/`、`dotfiles/starship/starship.toml`。
 
 `openwiki/` 不适用这条规则：**页面正文是入库的**（`openwiki/**/*.md`），只有运行态 `.claims/`、`.page-manifest.json`、`.last-update.json` 按具体路径忽略。这也是 `.gitignore` 里那些运行时产物规则都写具体路径、不写 `**/noctalia*` 的原因——宽规则会误伤手写配置。
 
 **唯一例外**：`dotfiles/ghostty/config` 照旧跟踪——noctalia 只往它里面改/加一行 `theme = noctalia`，而它承载着字体、键位、shader 一大堆手写设置，换主题后变脏就正常 review 提交。
 
-**代价**：这些被忽略的文件正是各配置 `include` 的目标。全新 clone（或 `git clean -xdf`）之后**必须先跑一次 noctalia 主题**，否则 niri / foot 报 include 缺失、yazi 掉回默认主题、starship 只剩内置提示符。这只影响运行时，不影响 flake 求值——flake 源码本来就不含未跟踪/被忽略的文件，而运行时读的是软链指向的工作区。
+**代价**：这些被忽略的文件正是各配置 `include` 的目标。全新 clone（或 `git clean -xdf`）之后**必须先跑一次 noctalia 主题**，否则 niri / foot 报 include 缺失、umbriel 直接起不来、yazi 掉回默认主题、starship 只剩内置提示符。这只影响运行时，不影响 flake 求值——flake 源码本来就不含未跟踪/被忽略的文件，而运行时读的是软链指向的工作区。
 
 ## 一个 AGENTS.md 没记的例子：tmux 的两种落法
 

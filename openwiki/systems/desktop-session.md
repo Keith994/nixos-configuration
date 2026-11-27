@@ -5,7 +5,7 @@ description: 按「登录进程 → 会话 → 应用」的顺序讲整条链路
 tags: [desktop, niri, greetd, noctalia, fcitx5, session, cursor]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-27257b43efb3685583b05d6f
     resource: repo://dotfiles/niri/config.kdl
@@ -29,7 +29,7 @@ sources:
     resource: repo://modules/nixos/niri.nix
   - id: openwiki-source-e115da416fe2166567e67e95
     resource: repo://modules/nixos/noctalia.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 桌面会话
@@ -125,7 +125,7 @@ rime 是 fcitx5 的一个 addon，用 `(fcitx5-rime.override { rimeDataPkgs = [ 
 fcitx5 -r -d      → 输入法先起来，后面启动的 GUI 才注册得上
 emacs --daemon    → daemon 先起，emacsclient 才有得连
 noctalia-proxy    → bar / 通知 / 剪贴板历史 / 锁屏 / OSD 全在里面
-GUI.for.SingBox   → 代理内核（它是 noctalia 与其它程序走 10800 的前提）
+FlClash           → 代理前端 + 内核（它是 noctalia 与其它程序走 10800 的前提）
 foot --server     → 终端 server，后面 Mod+Return / Mod+E 都走 footclient
 ```
 
@@ -134,7 +134,7 @@ foot --server     → 终端 server，后面 Mod+Return / Mod+E 都走 footclien
 - **noctalia 启动的是 `noctalia-proxy` 而不是 `noctalia`**。wrapper 里单独注入 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` + `NO_PROXY`，只让 noctalia 自己的天气/Wallhaven 请求走 10800，而 niri 的 `environment` 保持干净。**已知代价**：noctalia 的子进程会继承，所以从它的 launcher 里启动的程序也会走代理。
 - **`programs.noctalia.systemd.enable = false`**：不用 systemd user service，因为用服务就得另开 `launch_apps_as_systemd_services`，否则重启服务会把 noctalia 启动的所有程序一起带走。用 `spawn-at-startup` 那条简单链路更符合"合成器是会话根"的模型。
 
-`GUI.for.SingBox` 在这个位置有个隐含依赖：它晚于 noctalia 启动，而 noctalia 的天气请求走代理——代理还没起来的那几秒会失败一次，不影响后续。
+`FlClash` 在这个位置有个隐含依赖：它晚于 noctalia 启动，而 noctalia 的天气请求走代理——代理还没起来的那几秒会失败一次，不影响后续。常驻的代理前端**只有 FlClash**（`GUI.for.SingBox` 那行在 `startup.kdl` 里注释掉了，两者同时开会互抢 TUN 与路由规则）；它的 mixed-port 要在 GUI 里手动改成 **10800**，那是运行态设置（`~/.config/FlClash`），不在仓库里。
 
 ## 六、noctalia 的两层配置与 state 层
 

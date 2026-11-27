@@ -5,7 +5,7 @@ description: hosts/nixos-adol 到底承担什么——imports 清单即启用开
 tags: [host, boot, users, groups, locale, impure, hardware]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-89533bc9f8c3a11a60c6d844
     resource: repo://hosts/nixos-adol/default.nix
@@ -15,7 +15,7 @@ sources:
     resource: repo://modules/nixos/noctalia.nix
   - id: openwiki-source-173c9b81bdfb9ab0e8cadcda
     resource: repo://modules/nixos/packet-capture.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 主机层：`hosts/nixos-adol`
@@ -35,16 +35,24 @@ imports = [
   ../../modules/nixos/icons.nix
   ../../modules/nixos/compat.nix
   ../../modules/nixos/bluetooth.nix
+  ../../modules/nixos/kdeconnect.nix
   ../../modules/nixos/niri.nix
+  ../../modules/nixos/umbriel.nix
+  ../../modules/nixos/luciole.nix
   ../../modules/nixos/noctalia.nix
   ../../modules/nixos/greetd.nix
   ../../modules/nixos/fcitx5.nix
   ../../modules/nixos/ollama.nix
   ../../modules/nixos/docker.nix
+  ../../modules/nixos/tailscale.nix
+  ../../modules/nixos/smartdns.nix
+  ../../modules/nixos/todesk.nix
   ../../modules/nixos/packet-capture.nix
   ../../modules/nixos/vmware-host.nix
 ];
 ```
+
+清单本身在 `hosts/nixos-adol/default.nix#L4-L35`（23 条），文件里的顺序就是执行/阅读顺序，但**顺序对求值结果无影响**——模块间靠选项声明合并，不靠 import 先后。
 
 Nix **不会自动发现** `modules/nixos/*.nix`——写文件不等于启用。这条清单的副作用是"注释掉一行 = 关掉一整块能力"，比 `enable = false` 更彻底（模块里的 `imports` 也不会被求值）。
 

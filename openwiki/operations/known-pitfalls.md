@@ -5,7 +5,7 @@ description: 按症状索引这台机器的坑：静默回退类（starship 落�
 tags: [pitfalls, debugging, diagnostics, silent-failure, cache]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:32:09.025Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
@@ -41,7 +41,7 @@ sources:
     resource: repo://modules/nixos/fonts.nix
   - id: openwiki-source-4b04f21450d5d6a346b6324d
     resource: repo://modules/nixos/kernel.nix
-generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 陷阱索引
@@ -137,13 +137,14 @@ nvim --headless -c 'lua print(vim.fn.expand("$MASON/share/jdtls"))' -c q
 ls -l ~/.config/tmux/
 ```
 
-### A8. niri / foot / yazi 报 include 缺失、主题掉回默认
+### A8. niri / foot / umbriel / yazi 报 include 缺失、主题掉回默认
 
 根因：被 `.gitignore` 忽略的 noctalia 渲染产物不存在（全新 clone 或 `git clean -xdf` 之后）。**不在版本库内**。
 
 ```bash
 ls ~/nix-config/dotfiles/niri/noctalia.kdl
 ls ~/nix-config/dotfiles/{foot,ghostty}/themes/noctalia
+ls ~/nix-config/dotfiles/umbriel/noctalia.toml   # 缺了 umbriel 直接起不来
 ls ~/nix-config/dotfiles/yazi/flavors/
 ```
 

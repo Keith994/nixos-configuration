@@ -1,40 +1,56 @@
 ---
 type: mechanism
-title: 包源与二进制缓存：stable、unstable 与三方 cache
-description: "「这个包从哪来」的全部规则：默认 26.05 与 pkgsUnstable 单包覆盖的标准姿势、unfree 与 insecure 的收窄放行、overlays.pinned 为什么只增不替换，以及 substituter 三源选型——nix-daemon 不继承 shell 代理这件事如何决定了为什么挂直连可达的镜像、nixConfig 为什么不生效、首次激活为什么要手工预取一次。"
+title: 包源与二进制缓存：stable、unstable、上游 flake 与四方 cache
+description: "「这个包从哪来」的全部规则：默认 26.05、pkgsUnstable 单包覆盖与「直接取上游 flake 的包」三档的标准姿势、unfree 与 insecure 的收窄放行、overlays.pinned 为什么只增不替换，以及 substituter 四源选型——nix-daemon 不继承 shell 代理这件事如何决定了为什么挂直连可达的镜像、nixConfig 为什么不生效、上游 cachix 没命中时为什么只能本地编译、首次激活为什么要手工预取一次。"
 tags: [packages, unstable, unfree, insecure, substituters, overlays, cache]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:21:22.231Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
+  - id: openwiki-source-7db1d4e1216a609f0fc45933
+    resource: repo://modules/home/ai/codex.nix
   - id: openwiki-source-359972deb8d5a800b58ab1b6
     resource: repo://modules/home/ai/pi.nix
   - id: openwiki-source-9a566fdf05a77e44bcb80840
     resource: repo://modules/home/apps.nix
-  - id: openwiki-source-d4969d19bb944175f072f8e6
-    resource: repo://modules/home/ghostty.nix
   - id: openwiki-source-225883766e192aae0df53e77
     resource: repo://modules/home/shell.nix
+  - id: openwiki-source-cb4f6da9ff8e972d0bcfbcb0
+    resource: repo://modules/home/wechat.nix
   - id: openwiki-source-5aa0bdb44bb756ae47154906
     resource: repo://modules/nixos/base.nix
   - id: openwiki-source-4b04f21450d5d6a346b6324d
     resource: repo://modules/nixos/kernel.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 包源与二进制缓存
 
-## 三档来源，按顺序判断
+## 四档来源，按顺序判断
 
 | 档 | 写法 | 什么时候用 |
 | --- | --- | --- |
 | 默认 | `pkgs.foo` | 一切正常情况。26.05 里有、版本够用 |
 | 单包吃 unstable | `pkgsUnstable.foo` | 26.05 缺这个包、版本落后到不可用、或上游 tag 已删导致 stable 那份永久构建失败 |
+| 上游 flake 的包 | `inputs.foo.packages.${system}.default` | 上游自己维护 flake 且它的包按自带的 nixpkgs pin 构建，跟随本仓库会版本错配 |
 | 自己打包 | `writeShellApplication` / `appimageTools` / `buildNpmPackage` / `overrideAttrs` | 三个 nixpkgs 都没有，或官方发行物必须整形 |
 
-**目前 `pkgsUnstable` 的五个使用者**（不多不少，加第六个之前先看下面的代价）：`wechat`、`gui-for-singbox`、`emacs-pgtk`、`pi-coding-agent`、`ghostty`。前四项是"26.05 里太旧/不存在"，ghostty 是"1.4.0 只在 unstable 里"——它们共同的特征是**只取包、不接模块**。
+**目前 `pkgsUnstable` 的五个使用者**（不多不少，加第六个之前先看下面的代价）：`wechat`、`gui-for-singbox`、`emacs-pgtk`、`pi-coding-agent`、`codex`。前三项是"26.05 里太旧/不存在"（`gui-for-singbox` 更是上游 tag 已删），后两项是版本差距太大；共同特征是**只取包、不接模块**。
+
+### 第三档：直接取上游 flake 的包（ghostty）
+
+```nix
+package = inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default;
+```
+
+这条路的取舍和 `pkgsUnstable` 不同，判断依据也不同：
+
+- **为什么不走 unstable**：nixpkgs 26.05 钉在 1.3.1、`nixos-unstable` 也落后于上游，而上游 flake 自带 Zig 工具链与 GTK 依赖，能拿到当前发布版（`1.4.1-dev`）。
+- **为什么不能加 `nixpkgs.follows`**：它的 `nix/package.nix` 是按自带 pin 的 nixpkgs 构建的（Zig 0.17 / GTK 4.22 / fontconfig 2.18），跟随本仓库 26.05 会版本错配；缓存产物也是照它那份构建的。
+- **缓存现实**：产物只在 `ghostty.cachix.org` 上（上游 `.github/workflows/nix.yml` 只有 check-zig-cache 作业，不构建发布产物）。实测 store 路径 `9bgz53c6fgnqv9zy4hcl7klacmx20y5k-ghostty-1.4.1-dev+19da8d4-nix` 的 narinfo 是 **404**，连 tag `v1.4.0` 那条也 404 —— 所以别把 cachix 当成"一定命中"，首次 `nr` 要预期本地 zig build。
+- **它的 nixConfig 不会自动生效**：和 CachyOS 内核同理，必须在本仓库 `base.nix` 里再抄一份 substituter + key。
 
 ### 单包吃 unstable 的代价
 
@@ -44,14 +60,14 @@ generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
 
 ## unfree 与 insecure：两种放行，两种写法
 
-**unfree 白名单**（系统层 `base.nix` 的 `allowUnfreePredicate`，L72-L101）放的是"闭源但我要用"的包，收窄到包名：`google-chrome`、`obsidian`、`feishu`、`claude-code`、`opencode`、`vscode`（1.146.0，自己顶的版本，见 [桌面应用](../apps/desktop-applications.md)）、`vmware-workstation`、`dbeaver-ee`。
+**unfree 白名单**（系统层 `base.nix` 的 `allowUnfreePredicate`，L81-L105）放的是"闭源但我要用"的包，收窄到包名：`google-chrome`、`obsidian`、`feishu`、`claude-code`、`opencode`、`vscode`（1.146.0，自己顶的版本，见 [桌面应用](../apps/desktop-applications.md)）、`vmware-workstation`、`dbeaver-ee`、`todesk`。
 
 两条容易踩的规则：
 
 - **unstable 实例有自己的一份白名单**（`flake.nix` 里 `pkgsUnstable.config.allowUnfreePredicate`，只放行 `"wechat"`）。所以 `wechat` **不在**系统层那份表里——它挪到 unstable 之后，放行也跟着挪了。加新的 unfree 包时先想清楚它走哪个实例，然后只改那一边。
 - 注释里"加包时别忘了同步这个白名单"是给未来的自己看的：unfree 包漏放行的报错发生在**求值期**，整个 `nix eval` 都跑不动，不是只影响那一个包。
 
-**insecure 放行**只有一行：`permittedInsecurePackages = [ "pnpm-10.34.0" ]`（`base.nix` L107）。
+**insecure 放行**只有一行：`permittedInsecurePackages = [ "pnpm-10.34.0" ]`（`base.nix` L121）。
 
 - 不放行会让**整个 flake 求值失败**（`error: Package ‘pnpm-10.34.0’ is marked as insecure`），连带 `nr`/`nb`/`nc` 全跑不动——这是"局部问题变成全局阻塞"的典型。
 - 为什么不直接升 pnpm 11：`iot-edge-ui` 的锁文件是 `lockfileVersion 9.0`，11 会把它重写成 10.0，在共享仓库里多一条无关 diff。
@@ -69,16 +85,23 @@ nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
 
 所以判据不是"哪个 API 更正规"，而是**缓存里的产物是用哪份 nixpkgs 构建的**。同理 `inputs.nixpkgs.follows` 在这类 input 上一律不能加。
 
-## substituter：三源与选型理由
+## substituter：四源与选型理由
 
 ```nix
 extra-substituters = [
   "https://noctalia.cachix.org"
   "https://cache.xinux.uz"
+  "https://ghostty.cachix.org"
 ];
 ```
 
-加上 `cache.nixos.org`（默认）一共三个源。加 substituter 有两个前提，缺一不可：**源可达** + **key 可信**（一旦给某个源签了名，nix 就会接受它下的包，所以 key 必须照官方文档抄）。
+加上 `cache.nixos.org`（默认）一共四个源。加 substituter 有两个前提，缺一不可：**源可达** + **key 可信**（一旦给某个源签了名，nix 就会接受它下的包，所以 key 必须照官方文档抄）。三个非默认源各自对应一个 input：
+
+| 源 | 为哪个 input | 命中情况 |
+| --- | --- | --- |
+| `noctalia.cachix.org` | `inputs.noctalia` | 命中（官方 CI 按自己 nixpkgs 构建，`cachix` 分支永远指向已缓存提交） |
+| `cache.xinux.uz` | `inputs.nix-cachyos-kernel` | 命中（见下文的镜像取舍） |
+| `ghostty.cachix.org` | `inputs.ghostty` | **未命中**：本仓库当前 drv 的 narinfo 是 404，首次 switch 会本地 zig build |
 
 ### 决定性的那条：谁在下载？
 
@@ -96,7 +119,7 @@ extra-substituters = [
 
 ### 为什么 `nixConfig` 帮不上忙
 
-上游 flake 的 `nixConfig` 里自带它自己的 cache，但 `nixConfig` **只在直接操作那个 flake 时生效**；作为本仓库的 `input` 时不会自动带上。所以这两行必须在本仓库显式写。
+上游 flake 的 `nixConfig` 里自带它自己的 cache（CachyOS 的内核、ghostty 的 zig 产物都是），但 `nixConfig` **只在直接操作那个 flake 时生效**；作为本仓库的 `input` 时不会自动带上。所以这些行必须在本仓库显式写——两条 input 各一份，key 从各自上游的 `nixConfig` 抄。
 
 ### 首次激活要手工预取一次（唯一的例外）
 
@@ -121,9 +144,9 @@ sudo nix copy --from https://cache.xinux.uz \
 ## 判断清单：加一个包时该问的四句
 
 1. **26.05 里有吗？版本够用吗？** 够用就 `pkgs.foo`，别为了新版本引入第二份闭包。
-2. **要 unstable 的话，是缺包还是缺版本？** 缺包 → 先确认是不是该走自己打包；缺版本 → `pkgsUnstable.foo`。
+2. **要 unstable 的话，是缺包还是缺版本？** 缺包 → 先确认是不是该走自己打包；缺版本 → 再问一句「上游有 flake 且版本跟它自己的 nixpkgs 强绑定吗」：是（如 ghostty）就取 `inputs.foo.packages`，否则 `pkgsUnstable.foo`。
 3. **它 unfree / insecure 吗？** unfree → 改对应实例的白名单（注意系统实例与 unstable 实例是两份）；insecure → `permittedInsecurePackages` 收窄到版本，并写下撤销条件。
-4. **它的产物在缓存里吗？** 不在（`hydraPlatforms = [ ]`、自己打的包）就预期首次 switch 会本地编译；在的话确认 daemon 能直连那个源。
+4. **它的产物在缓存里吗？** 不在（`hydraPlatforms = [ ]`、自己打的包、上游 cachix 没命中）就预期首次 switch 会本地编译；在的话确认 daemon 能直连那个源。
 
 ## 相关内容
 

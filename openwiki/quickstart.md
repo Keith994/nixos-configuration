@@ -5,7 +5,7 @@ description: 按「我想改 X」路由到具体文件与命令：重建与否�
 tags: [quickstart, routing, rebuild, entrypoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:32:09.025Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
@@ -25,7 +25,7 @@ sources:
     resource: repo://modules/home/starship.nix
   - id: openwiki-source-2e2c2cc009fae34a231103b3
     resource: repo://modules/nixos/greetd.nix
-generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # 快速上手
@@ -80,7 +80,8 @@ generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 | 只需要系统级可用（含 greeter 用户） | `environment.systemPackages` | 字体、图标、光标 |
 | 普通用户工具 | `home.packages` | `helm`/`kubectl`（HM 无模块）、`satty` |
 | 需要 setcap / 用户组 | 系统层 wrapper | `packet-capture.nix` 的 tcpdump / wireshark |
-| 需要 `pkgsUnstable` | 模块里收 `pkgsUnstable` 参数 | wechat、gui-for-singbox、pi、ghostty、emacs |
+| 需要 `pkgsUnstable` | 模块里收 `pkgsUnstable` 参数 | wechat、gui-for-singbox、pi、codex、emacs |
+| 版本比 unstable 还新 | 模块里收 `inputs` 参数，取上游 flake 的包 | `inputs.ghostty.packages.${system}.default`（见 [包来源](mechanisms/package-sources-and-caches.md)） |
 | unfree | 同时改白名单 | `base.nix` 的 `allowUnfreePredicate`；`pkgsUnstable` 侧在 `flake.nix` |
 | insecure | `nixpkgs.config.permittedInsecurePackages` | `pnpm-10.34.0` |
 
@@ -90,9 +91,9 @@ generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 
 | 加的是什么 | 登记位置 |
 | --- | --- |
-| 新系统模块 `modules/nixos/x.nix` | `hosts/nixos-adol/default.nix#L4-L24` 的 `imports` 列表（当前 18 项，含 `bluetooth.nix`） |
-| 新用户模块 `modules/home/x.nix` | `home/keith/default.nix#L4-L53` 的 `imports` 列表（当前 30 项：cli/open/git/shell/starship/nvim/ghostty/foot/tmux/media/devtools/yazi/niri/noctalia/rime/ai 三件（dsh、pi、billion-context）/browsers/apps/claude/cny/vscode/wechat/fontconfig/edge/iot/network/dbeaver-ee/sqlkit） |
-| 新 flake input | `flake.nix#L4-L48`，并按需在 `outputs` 里接线 |
+| 新系统模块 `modules/nixos/x.nix` | `hosts/nixos-adol/default.nix#L4-L35` 的 `imports` 列表（当前 23 项，含 `bluetooth.nix`、`umbriel.nix`、`luciole.nix`、`todesk.nix`） |
+| 新用户模块 `modules/home/x.nix` | `home/keith/default.nix#L4-L72` 的 `imports` 列表（当前 39 项：cli/open/git/shell/starship/nvim/ghostty/foot/tmux/media/devtools/python/yazi/niri/umbriel/noctalia/rime/ai 四件（deepseek-harness、pi、billion-context、codex）/browsers/apps/t3code/flclash/clash-party/claude/cny/vscode/wechat/fontconfig/edge/iot/network/android/kdeconnect/dbeaver-ee/sqlkit/dbx） |
+| 新 flake input | `flake.nix#L4-L77`，并按需在 `outputs` 里接线（ghostty 这档要同时拼 substituter） |
 | 手工脚本 | `scripts/` + `modules/home/shell.nix#L19` 的 `home.file` 软链 |
 | 常驻服务 | `deploy/<name>/docker-compose.yml` + `scripts/<name>.sh`（**不写 `services.*`**） |
 | 新的仓库外密钥文件 | 补 `.gitignore`，并在用它的地方 `source`/`readFile` |
@@ -119,7 +120,7 @@ generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 | 类别 | 具体 | 后果 |
 | --- | --- | --- |
 | 仓库外密钥 | `~/.ai-api.zsh`、`~/.config/git/local.conf`、`~/.config/nixos/extra-hosts` | eval 失败 / 身份缺失 / 内网域名不解析 |
-| noctalia 渲染物 | `dotfiles/niri/noctalia.kdl`、`dotfiles/foot/themes/noctalia`、`dotfiles/ghostty/themes/noctalia`、`dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/` | include 缺失 → niri/foot 报错 |
+| noctalia 渲染物 | `dotfiles/niri/noctalia.kdl`、`dotfiles/foot/themes/noctalia`、`dotfiles/ghostty/themes/noctalia`、`dotfiles/umbriel/noctalia.toml`、`dotfiles/yazi/theme.toml`、`dotfiles/yazi/flavors/noctalia.yazi/` | include 缺失 → niri/foot 报错、umbriel 起不来 |
 | noctalia 运行态 | `dotfiles/starship/starship.toml`（原始版是 `.orig`） | 悬空软链 → starship 静默回退 |
 | noctalia state 层 | `~/.local/state/noctalia/settings.toml`（优先级高于仓库配置） | 改了仓库配置不生效 |
 | 客户端托管块 | `~/.claude/settings.json`（bili 写 `ANTHROPIC_BASE_URL` + hooks）、`~/.claude.json` 的 `mcpServers` | 升过 bili 后 hook 指着旧 store 路径 → 压缩/计数默默失效 |

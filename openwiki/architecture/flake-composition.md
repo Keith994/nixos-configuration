@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: flake 装配：输入、参数注入与两个 nixpkgs
-description: 单 host 单用户的装配全貌：七个 input 各自的 follows 决定与可观测后果、specialArgs 与 home-manager.extraSpecialArgs 的双路传递必要性、pkgsUnstable 独立实例的边界，以及 outputs 里 nixosSystem 的接线方式。
+description: 单 host 单用户的装配全貌：九个 input 各自的 follows 决定与可观测后果、specialArgs 与 home-manager.extraSpecialArgs 的双路传递必要性、pkgsUnstable 独立实例的边界，以及 outputs 里 nixosSystem 的接线方式。
 tags: [flake, inputs, follows, special-args, home-manager, overlays]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T06:32:09.025Z
+    at: 2026-11-27T03:15:15.509Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
@@ -15,7 +15,7 @@ sources:
     resource: repo://hosts/nixos-adol/default.nix
   - id: openwiki-source-1209ee8c7c216805ef77e4ec
     resource: repo://modules/home/cny.nix
-generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
+generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 ---
 
 # flake 装配
@@ -26,7 +26,7 @@ generated: { by: "pi", at: "2026-11-16T06:32:09.025Z" }
 
 `outputs` 的函数头只解构了 `nixpkgs` 与 `home-manager`，其余输入通过 `inputs@` 转发给 `specialArgs` 让模块自己取（`inputs.noctalia`、`inputs.zen-browser` 都是在模块里现取的，不在 `outputs` 里预先求值）。
 
-## 七个 input 与 follows 决策
+## 九个 input 与 follows 决策
 
 follows 的本质是一次取舍：**加 follows** 换来"同一份 nixpkgs、单一闭包、模块语义与库版本一致"；**不加 follows** 换来"保住上游按自己 nixpkgs 构建的缓存与补丁"。判断标准不是习惯，而是**后果会不会显现**。
 
@@ -37,6 +37,9 @@ follows 的本质是一次取舍：**加 follows** 换来"同一份 nixpkgs、�
 | `home-manager` | `nixpkgs.follows = "nixpkgs"` | 单一 `pkgs` 实例；`release-26.05` 与系统同版本，选项语义不漂移 |
 | `noctalia` | **不加** | 官方 Cachix 是按它自己的 nixpkgs 构建的；覆盖 nixpkgs 会改 derivation hash → 全部缓存失效 → 本地编 C++。用 `cachix` 分支而非 `main`：前者永远指向 CI 已缓存的最新增量提交 |
 | `zen-browser` | **两个都加** | 见下文，两个 follows 解决的是两个不同的问题 |
+| `ghostty` | **不加** | 拿的是上游 flake 的包（`packages.<system>.default`，当前 1.4.1-dev），它的 `nix/package.nix` 按自带 pin 的 nixpkgs-unstable 构建（Zig 0.17 / GTK 4.22）；跟随我们的 26.05 会版本错配，且缓存是照它那份构建的。它的产物只在 `ghostty.cachix.org` 上，substituter / key 必须在本仓库 `base.nix` 再写一遍（上游 `nixConfig` 作为 input 不生效）。接线与回退历史见 [终端栈](../systems/terminal-stack.md) |
+| `umbriel` | **不加** | noctalia 官方的 wlroots 合成器，要 wlroots 0.20.1+ / C++23；它没有 cachix，跟不跟都要本地编译，跟着 26.05 反而增加混编风险。用 `git+https` 而不是 `github:` 避开 api.github.com 的 60 次/小时限额 |
+| `luciole` | **不加** | 同 umbriel：上游自带 nixos-unstable pin，要较新的 wayland-protocols 与 C++23 编译器；不在 cache.nixos.org 上，首次 switch 本地编译 |
 | `nix-cachyos-kernel` | **不加** | 上游 README 明确要求：CachyOS 补丁按特定内核版本准备，跟着本仓库走会版本错配；且缓存产物按它自己那份 nixpkgs 构建。用 `release` 分支 = Hydra CI 已构建完的提交 |
 
 ### Zen Browser 为什么两个 follows 都要
@@ -116,7 +119,7 @@ nixosConfigurations.nixos-adol = nixpkgs.lib.nixosSystem {
 
 - **`useGlobalPkgs = true`**：HM 直接用系统那份 `pkgs`（含 `nixpkgs.config`），不自己再 `import nixpkgs` 一次。这保证了 `modules/home/*` 里的 `pkgs` 与 `modules/nixos/*` 里的 `pkgs` 是同一个实例——否则同一个包会出现两份 store 路径。
 - **`useUserPackages = true`**：`home.packages` 被装进 `/etc/profiles/per-user/keith`（而不是只进 `~/.nix-profile`）。这条直接决定了 [devtools 里那些"不能并存"的约束](../apps/cli-tool-groups.md)：`home.path` 是一个 `buildEnv`、没传 `ignoreCollisions`，所以 rustc 与 rustup 的 shim 会撞车。
-- **`home-manager.users.keith = import ./home/keith`**：`import` 一个目录会取它的 `default.nix`（`home/keith/default.nix`），所以新加 home 模块时要改的是那个 `imports` 列表（现在是 `#L4-L53`，30 条），不是 `flake.nix`。列表按「基础（cli/open/git/shell/starship）→ 终端与桌面（ghostty/foot/tmux/media/niri/noctalia/rime）→ AI 工具（dsh/pi/billion-context）→ 应用（browsers/apps/claude/cny/vscode/wechat）→ 按用途分组的命令行工具（edge/iot/network）→ 自打包客户端（dbeaver-ee/sqlkit）」排开，新模块就插在对应那一段里。`cny.nix` 就是最新加的那条：它不装包，只挂 `~/.local/bin/cny-rate` 与 pi 的 `cny-cost` 扩展两条软链（汇率换算，被 claude 状态栏和 pi footer 共用，见 [图形应用](../apps/desktop-applications.md)）。Nix **不会自动发现** `modules/home/*.nix`——写文件不等于启用，忘了登记的表现是「文件写了但毫无反应」（同 [快速上手](../quickstart.md) 的登记表）。
+- **`home-manager.users.keith = import ./home/keith`**：`import` 一个目录会取它的 `default.nix`（`home/keith/default.nix`），所以新加 home 模块时要改的是那个 `imports` 列表（现在是 `#L4-L72`，39 条），不是 `flake.nix`。列表按「基础（cli/open/git/shell/starship）→ 终端与桌面（ghostty/foot/tmux/media/niri/noctalia/rime）→ AI 工具（dsh/pi/billion-context）→ 应用（browsers/apps/claude/cny/vscode/wechat）→ 按用途分组的命令行工具（edge/iot/network）→ 自打包客户端（dbeaver-ee/sqlkit）」排开，新模块就插在对应那一段里。`cny.nix` 就是最新加的那条：它不装包，只挂 `~/.local/bin/cny-rate` 与 pi 的 `cny-cost` 扩展两条软链（汇率换算，被 claude 状态栏和 pi footer 共用，见 [图形应用](../apps/desktop-applications.md)）。Nix **不会自动发现** `modules/home/*.nix`——写文件不等于启用，忘了登记的表现是「文件写了但毫无反应」（同 [快速上手](../quickstart.md) 的登记表）。
 
 ## 两层 `stateVersion`
 
