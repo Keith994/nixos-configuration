@@ -123,6 +123,7 @@ nixfmt <file.nix>
 | `nvim.nix` | EDITOR/VISUAL=nvim、`vi`/`vim` 别名、编译依赖；`~/.config/nvim` 软链到仓库 |
 | `ghostty.nix` | ghostty（包取 `inputs.ghostty` 上游 flake，不走 nixpkgs）+ zsh 集成；整个 `dotfiles/ghostty` **目录** out-of-store 软链（config 里的相对路径 `shader/`、`themes/` 和 noctalia 写的 `themes/noctalia` 都得落在仓库里，见第 5、8 节；上游 flake 的黑屏历史见第 8 节第 6 条） |
 | `foot.nix` | 装 `foot` / `footclient`，整个 `dotfiles/foot` 目录 out-of-store 软链到 `~/.config/foot`；server 由 niri 启动项拉起（见第 8 节第 13 条） |
+| `kitty.nix` | kitty 终端（`dotfiles/niri/keys.kdl` 的 `Mod+Shift+Return` 启的就是它）：**自己 pin 上游 Release**（当前 0.51.1；26.05 = 0.49.1、unstable = 0.51.0），`overrideAttrs` 只换 `version` / `src` / `goModules.vendorHash`，nixpkgs 那三个 patch 在 0.51.1 上仍打得上。**不用** `programs.kitty` 模块（它无条件写 `~/.config/kitty/kitty.conf`，与整目录软链冲突），改成 `home.packages` + `xdg.configFile."kitty"` 整目录 out-of-store 软链。配置逐条对着 `dotfiles/ghostty/config` 翻，差异见第 8 节第 38 条 |
 | `tmux.nix` | tmux，配置用 `builtins.readFile ../../dotfiles/tmux/tmux.conf` |
 | `media.nix` | 看图 / 标注 / 播放一组：`pkgs.mpv.override`（挂 `mpvScripts.mpris`，让 noctalia 的媒体组件/媒体键能看到它）+ `dotfiles/mpv/{mpv.conf,input.conf}` 两个**单文件** out-of-store 软链（不整目录链：mpv 往 `~/.config/mpv/watch_later/` 写进度）；`programs.imv`（深色底 + 浮层 + vim 的 `n`/`N` 翻图。**没**配默认打开方式：`~/.config/mimeapps.list` 是仓库外的手工文件，要改直接 `xdg-mime default imv.desktop image/png`）；`programs.satty`（截图标注，只打开已有图片）+ `wl-clipboard`（satty 的 `copy-command` 要 `wl-copy`，顺便给终端用）—— `Mod+Shift+A` 走 `dotfiles/niri/scripts/satty-last.sh` 标注最新一张截图（见第 8 节第 5 条）；`pkgs.mpvpaper` + `pkgs.procps`（视频壁纸，手动开关，见第 8 节第 20 条） |
 | `yazi.nix` | yazi + 预览依赖；整个 `dotfiles/yazi` 目录 out-of-store 软链（`ya pack` 装的东西会直接落进仓库，见第 5 节） |
@@ -154,7 +155,7 @@ nixfmt <file.nix>
 
 | 目标 | 方式 | 改完需要 rebuild？ |
 | --- | --- | --- |
-| `nvim`、`ghostty`、`foot`、`niri`、`yazi`、`umbriel`（整目录） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/...` | 否，保存即生效（foot 要重启 server 才读新配置，见第 8 节第 13 条；niri 会自己重载，umbriel 热重载） |
+| `nvim`、`ghostty`、`foot`、`kitty`、`niri`、`yazi`、`umbriel`（整目录） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/...` | 否，保存即生效（foot 要重启 server 才读新配置，见第 8 节第 13 条；kitty 每个新窗口读一次、`ctrl+shift+f5` 重载；niri 会自己重载，umbriel 热重载） |
 | `mpv/mpv.conf`、`mpv/input.conf`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/mpv/*`：**不**整目录链，mpv 要往 `~/.config/mpv/watch_later/` 写播放进度 | 否，保存即生效 |
 | `fontconfig/fonts.conf` | `xdg.configFile` 普通 source，落点 `~/.config/fontconfig/fonts.conf` | 是 |
 | `noctalia/config.toml` | `programs.noctalia.settings` 指向仓库文件，构建期先 `noctalia config validate` 再软链 | 是 |
@@ -1118,6 +1119,40 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       `getent hosts www.google.com`（AAAA 已被 SOA 掉）；缓存落盘在 `/var/cache/smartdns/smartdns.cache`
       （systemd `CacheDirectory`）。版本：26.05 是 47（unstable 48.4、上游 48.5），模块写死
       `pkgs.smartdns`，要换版本得连 `systemd.packages` / `environment.etc."default/smartdns"` 一起覆盖。
+
+38. kitty（`modules/home/kitty.nix` + `dotfiles/kitty/`）：**自己 pin 上游 Release**，且刻意不用
+    `programs.kitty` 模块。
+    - 版本：26.05 的 `pkgs.kitty` 是 **0.49.1**，`pkgsUnstable` 也只到 **0.51.0**，上游 Release 已到
+      **0.51.1**（2026-11-23），所以 `overrideAttrs` 顶 `version` / `src` / `goModules` 三样，
+      其余（三个 patch、libxkbcommon runtime path、各平台依赖）沿用 nixpkgs 那份 —— 三个 patch 在
+      0.51.1 上 `patch --dry-run` 实测全部打得上（`zsh-compinit.patch` 带 fuzz 2）。
+    - `goModules` 必须重算：0.51.1 与 0.49.1 的 `go.sum` 差很多（klauspost/compress、
+      doublestar、regexp2 改 `/v2` …），留旧 `vendorHash` 必然 "hash mismatch"。nixpkgs 的
+      goModules FOD 就是 `cp -r vendor $out`，所以本地 `go mod vendor` 后 `nix hash path vendor`
+      得到的值与 build 报的 `got:` 一致，不用等一次失败。
+    - **不能用 `programs.kitty`**：HM 26.05 的 `modules/programs/kitty.nix` 无条件写
+      `xdg.configFile."kitty/kitty.conf"`，会和整目录 out-of-store 软链冲突（同 foot 的坑，见第 13 条）。
+      所以只 `home.packages = [ kitty ]` + `xdg.configFile."kitty".source = mkOutOfStoreSymlink`。
+    - 配置是照 `dotfiles/ghostty/config` 逐条翻的，没有一一对应、需要知道的地方：
+      `adjust-cell-height` → `modify_font cell_height 5`（`adjust_line_height` 0.51 已废弃）；
+      `custom-shader = shader/cursor_warp.glsl`（Ghostty 专用 GLSL）→ 内置 `cursor_trail 1`
+      （kitty 的自定义着色器是 Slang 管道，不能直接搬）；`gtk-single-instance` → 只有命令行
+      `--single-instance`（`keys.kdl` 里现在还是裸 `kitty`）；`working-directory` /
+      `adjust-cursor-thickness` /
+      `gtk-wide-tabs` 在 kitty **没有**对应项；`mouse-scroll-multiplier = 1` 照抄会让滚轮发钝
+      （kitty 默认 `wheel_scroll_multiplier 5.0`），所以保持默认；分屏用 0.51 的 splits 布局
+      （`launch --location=vsplit|hsplit` + `neighboring_window` + `resize_window`）。
+    - shell 集成**不用** HM 的 `enableZshIntegration`：kitty 的 zsh 集成是塞自己的 `.zshenv` 进 `ZDOTDIR`，
+      里面先还原 `ZDOTDIR` 再 source 真正的 `~/.zshenv`，所以 `~/.zshrc`（starship、hm-session-vars、
+      fzf-tab）照旧会被读，starship 不需要任何适配。注意配置里那个 `no-rc` **对 zsh 无效**
+      （只影响 bash / ssh bootstrap），`shell_integration disabled` 才会真的不读 rc。
+    - 本仓库已经装了 `kitty-scrollback.nvim`（`dotfiles/nvim/lua/plugins/kitty-scrollback.lua`），
+      但它要的 kitty 侧键位（`allow_remote_control` + `kitten hints` / `launch --stdin-source=@screen_scrollback`）
+      还没写进 `dotfiles/kitty/kitty.conf`，所以现在只会在 nvim 里响应 `KittyScrollbackGenerate*` 命令，
+      按不了键就不进去。
+    - 主题：noctalia 的模板清单里 **没有 kitty**（`builtin_ids` 与 `community-templates/` 都查过），
+      所以 `dotfiles/kitty/themes/noctalia.conf` 是照 `dotfiles/ghostty/themes/noctalia` 手抄的
+      快照，**换壁纸后不会自动更新**，要手工再抄一遍（或等上游出模板后改成 include 它）。
 
 ## 9. 改动流程（checklist）
 

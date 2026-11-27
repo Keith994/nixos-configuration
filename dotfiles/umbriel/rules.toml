@@ -78,6 +78,11 @@ match.app_id = "^com\\.tmux\\.ghostty$"
 default_output = "eDP-1"
 default_workspace = "2"
 
+[[window_rule]]
+match.app_id = "kitty"
+default_output = "eDP-1"
+default_workspace = "2"
+
 # niri rules.kdl: firefox / google-chrome 开在 workspace "3" 并最大化（OR，拆两条）
 [[window_rule]]
 match.app_id = "^firefox$"

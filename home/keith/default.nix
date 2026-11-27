@@ -12,6 +12,7 @@
 
     ../../modules/home/ghostty.nix
     ../../modules/home/foot.nix
+    ../../modules/home/kitty.nix
     ../../modules/home/tmux.nix
     ../../modules/home/media.nix
     ../../modules/home/devtools.nix
@@ -29,9 +30,7 @@
     ../../modules/home/ai/codex.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
-    # t3code：nixpkgs 停在 0.1.8，这里 pin 上游 0.1.12 的官方 deb（解包 + autoPatchelf）。
     ../../modules/home/t3code.nix
-    # FlClash：26.05 只有 0.8.92、unstable 已删包，所以自己 pin 上游 0.9.3 的 deb（同 dbx.nix 套路）；
     # 内置自动更新在 store 里用不了，升版本改 version + hash 即可。
     ../../modules/home/flclash.nix
     # Clash Party：固定上游 Electron amd64 DEB；普通用户态安装，不自动授予 TUN 权限。
