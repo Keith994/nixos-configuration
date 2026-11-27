@@ -106,6 +106,7 @@ nixfmt <file.nix>
 | `greetd.nix` | noctalia-greeter：greetd + `greeter.toml`（tmpfiles）+ AccountsService/polkit（见第 8 节第 8 条） |
 | `fcitx5.nix` | fcitx5 + `waylandFrontend`，rime 引擎用 rime-ice |
 | `docker.nix` | `virtualisation.docker.enable`（daemon 由 systemd 管，用户组在 host 模块的 `extraGroups` 里声明） |
+| `smartdns.nix` | `services.smartdns`：本机 DNS 缓存 / 分流 / 反污染，只绑 `127.0.0.1:53`（TCP+UDP），resolv.conf 经 `networking.resolvconf.extraConfig` 的 `name_servers="127.0.0.1"` 指过来。上游 = 国内 UDP `223.5.5.5` / `119.29.29.29` + 国内 DoH（doh.pub、alidns）+ 海外 DoH（dns.google / cloudflare，`-proxy clash` 走 clash-party 的 10800；代理没起时那几路必然失败，但国内组照常应答）；`.cn` 走国内组，`ts.net` 走 `100.100.100.100`（Tailscale MagicDNS）。`force-AAAA-SOA` 整体关掉 AAAA（本机无 IPv6 默认路由）。**必须**仓库外执行一次 `sudo tailscale set --accept-dns=false`，否则 Tailscale 仍以 exclusive 模式独占 resolv.conf、这层等于没接上（见第 37 条） |
 | `packet-capture.nix` | 抓包工具的特权 wrapper：`programs.tcpdump`（挂 cap_net_raw → `pcap` 组）+ `programs.wireshark`（dumpcap 挂 cap_net_raw,cap_net_admin → `wireshark` 组；`package = pkgs.wireshark` 才带 GUI，默认只给 wireshark-cli）。两个组在 host 模块的 `extraGroups` 里，**不进组就只能 sudo 抓** |
 | `vmware.nix` | VMware guest 支持 —— **当前没有被任何 host import**，需要时自行加进 `hosts/nixos-adol/default.nix` |
 | `todesk.nix` | ToDesk 远程桌面：自己 pin **5.2.3.0**（deb 解包 + buildFHSEnv；上游 EdgeOne 挑战，fetchurl 带浏览器 UA；nixpkgs 只有 4.7.2.0，被控端只抓 X11），设 `GDK_BACKEND=x11` + `GDK_SCALE=2`（4.x/5.x 都不认 niri 的 scale 1.6）+ `LD_LIBRARY_PATH`，再 `services.todesk.enable` 起守护进程。systemd 要 `ReadWritePaths = [ "/var/log" "/tmp" ]`、`PrivateTmp=false`、`HOME=/var/lib/todesk`，否则 5.x 静默 exit 0。unfree，白名单在 `base.nix`。部分弹框闪退是 niri/XWayland 已知限制，见第 8 节第 32 条 |
@@ -1083,6 +1084,31 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       下载走 GitHub Releases，本机直连不通，要带代理（10800）。
     - 验证方式（不用开 GUI）：`nix-store --realise <drv>` 后跑 `$out/bin/t3code --version`，
       应输出 `0.1.12`；`ldd $out/opt/t3code/t3code | grep 'not found'` 应为空。
+
+37. smartdns（`modules/nixos/smartdns.nix`）接系统解析，四个坑都踩过：
+    - **模块默认 `bind = ":53"`（0.0.0.0）**，而 `tailscale0` 在 `firewall.trustedInterfaces` 里，
+      照默认写等于把递归解析对整条 tailnet 开放 —— 必须显式 `127.0.0.1:53`，UDP（`bind`）和
+      TCP（`bind-tcp`）两条都要写。
+    - **Tailscale 会独占 resolv.conf**：`/run/resolvconf/exclusive/9999999 tailscale` 存在时，
+      `networking.resolvconf.extraConfig` 里的 `name_servers="127.0.0.1"` 整段被忽略，系统照旧走
+      100.100.100.100。必须先 `sudo tailscale set --accept-dns=false`；这条是**运行时偏好**，
+      Nix 里声明不到（`services.tailscale.extraUpFlags` 只在有 `authKeyFile` 时才被使用）。
+      关掉之后 Tailscale 不再写 `search`，tailnet 短名靠 `search_domains="tail119b56.ts.net"` 补；
+      MagicDNS 本身仍在 100.100.100.100:53 上应答，所以把它挂在 `-group ts` 上即可。
+    - **实测污染**：本机 DHCP DNS 查 `www.google.com` 返回 Facebook 段（223.5.5.5→104.244.42.197、
+      119.29.29.29→157.240.7.20、MagicDNS→69.171.235.22），AAAA 还给 `2001::1`，而本机**没有 IPv6
+      默认路由**（`ip -6 route show default` 为空，只有 tailscale0 的 fd7a:）→ 所以 `force-AAAA-SOA = true`
+      整体关 AAAA；将来真有 v6 再删这一行。注意 `dns.alidns.com` 的 DoH 对 google 也返回 31.13.92.37
+      （同样是 Facebook 段），只有 `doh.pub` / `dns.google` / `dns.cloudflare.com` 回真 Google 段。
+      `speed-check-mode` 只排「连不通」的 IP，**不是**反污染开关。
+    - **海外 DoH 依赖 10800**（clash-party 的 mixed-port；FlClash 现在是备选）：代理没起时那几路
+      必然失败，但国内组照常应答、不需要重启 smartdns。`/cn/cn` 让 .cn 不排海外队列。
+      万一以后 clash-party / FlClash 起了 TUN，DNS 会被 nft 劫持，smartdns 就退化成第二层。
+    - 验证：`cat /etc/resolv.conf` 第一条应是 `nameserver 127.0.0.1`；
+      `resolvectl` 不适用（无 systemd-resolved），用 `dig @127.0.0.1 www.baidu.com` /
+      `getent hosts www.google.com`（AAAA 已被 SOA 掉）；缓存落盘在 `/var/cache/smartdns/smartdns.cache`
+      （systemd `CacheDirectory`）。版本：26.05 是 47（unstable 48.4、上游 48.5），模块写死
+      `pkgs.smartdns`，要换版本得连 `systemd.packages` / `environment.etc."default/smartdns"` 一起覆盖。
 
 ## 9. 改动流程（checklist）
 

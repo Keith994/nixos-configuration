@@ -25,6 +25,9 @@
       ../../modules/nixos/ollama.nix
       ../../modules/nixos/docker.nix
       ../../modules/nixos/tailscale.nix
+      # SmartDNS 本机解析（127.0.0.1:53）：缓存 / 国内域分流 / 关 AAAA。
+      # 需要仓库外一次 `sudo tailscale set --accept-dns=false` 才会接管 resolv.conf。
+      ../../modules/nixos/smartdns.nix
       # ToDesk：闭源远程桌面，包自己 pin（26.05 的 4.7.2.0 不支持 Wayland）。
       ../../modules/nixos/todesk.nix
       ../../modules/nixos/packet-capture.nix
