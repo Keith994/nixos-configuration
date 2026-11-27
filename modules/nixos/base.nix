@@ -6,7 +6,12 @@
   # LocalSend 是局域网直连：TCP 53317 传文件、UDP 53317 做组播发现。
   # 防火墙默认全拦，不放行这两个端口时对方找不到本机、只能发不能收。
   # 组播发现还有问题的话再加 networking.firewall.checkReversePath = "loose";
-  networking.firewall.allowedTCPPorts = [ 53317 ];
+  networking.firewall.allowedTCPPorts = [
+    53317
+    8080 # scet-restore hub（UI + agent 接口）
+    8081 # scet-restore agent /healthz
+    33060 # socat 转发到本机 MySQL 3306，供外部测试机连 scet-edge/go-view
+  ];
   networking.firewall.allowedUDPPorts = [ 53317 ];
 
   time.timeZone = "Asia/Shanghai";
