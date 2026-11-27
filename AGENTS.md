@@ -12,7 +12,7 @@
 | 主机 | `nixos-adol`（`networking.hostName = "adol"`） |
 | 用户 | `keith`（属组 `wheel`、`networkmanager`、`docker`、`pcap`、`wireshark`；后两个是抓包免 sudo 用的，见 `modules/nixos/packet-capture.nix`） |
 | 系统 / stateVersion | `26.05` |
-| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`luciole` → `git+https://github.com/noctalia-dev/luciole`（**不** follows，见第 8 节第 34 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条） |
+| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`luciole` → `git+https://github.com/noctalia-dev/luciole`（**不** follows，见第 8 节第 34 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条）；`ghostty` → `github:ghostty-org/ghostty`（**不** follows，ghostty 包装上游 flake 的包，见第 8 节第 6 条） |
 | 时区 / 桌面 | `Asia/Shanghai` / niri + Noctalia(v5) + noctalia-greeter 登录器；会话选择器里另有 Umbriel（可选测试会话，默认会话仍是 niri，见第 8 节第 33 条） |
 | 上游远端 | `git@github.com:Keith994/nixos-configuration.git`（本地目录名是 `~/nix-config`） |
 
@@ -121,7 +121,7 @@ nixfmt <file.nix>
 | `git.nix` | `programs.git`：main 分支、fetch.prune、editor=nvim、ignore 规则；身份信息从 `~/.config/git/local.conf` include。外加 `programs.gh`（GitHub CLI）：`gitCredentialHelper` 让 https 远程 push/pull 复用 gh 的 token；`package` 换成 `writeShellApplication` wrapper —— **10800 在监听时**才注入 `HTTPS_PROXY`/`HTTP_PROXY`（gh 是 Go 程序，不读 git 的 `http.proxy`，直连时也能用），否则直连。HM 会**无条件**生成 store 版的 `~/.config/gh/config.yml`（`gh config set` 因此报 read-only），这里用 `xdg.configFile."gh/config.yml".enable = mkForce false` 把管理整个关掉 —— gh 自己写 `~/.config/gh/{config,hosts}.yml`，**都不入库**（aliases 会带私有仓库名、hosts 是明文 token） |
 | `starship.nix` | starship 提示符；`~/.config/starship.toml` 是指向 `dotfiles/starship/starship.toml` 的 out-of-store 软链（**必须可写**：noctalia 每次换壁纸都往里注入调色板块，所以那个文件被忽略、手写原始版跟踪在 `starship.toml.orig`；activation 在它缺失时从 `.orig` 播种）；`configPath` 必须与文件落点一致（见第 8 节第 2 条） |
 | `nvim.nix` | EDITOR/VISUAL=nvim、`vi`/`vim` 别名、编译依赖；`~/.config/nvim` 软链到仓库 |
-| `ghostty.nix` | ghostty（nixpkgs 稳定版）+ zsh 集成；整个 `dotfiles/ghostty` **目录** out-of-store 软链（config 里的相对路径 `shader/`、`themes/` 和 noctalia 写的 `themes/noctalia` 都得落在仓库里，见第 5、8 节；nightly 试过，见第 8 节第 6 条） |
+| `ghostty.nix` | ghostty（包取 `inputs.ghostty` 上游 flake，不走 nixpkgs）+ zsh 集成；整个 `dotfiles/ghostty` **目录** out-of-store 软链（config 里的相对路径 `shader/`、`themes/` 和 noctalia 写的 `themes/noctalia` 都得落在仓库里，见第 5、8 节；上游 flake 的黑屏历史见第 8 节第 6 条） |
 | `foot.nix` | 装 `foot` / `footclient`，整个 `dotfiles/foot` 目录 out-of-store 软链到 `~/.config/foot`；server 由 niri 启动项拉起（见第 8 节第 13 条） |
 | `tmux.nix` | tmux，配置用 `builtins.readFile ../../dotfiles/tmux/tmux.conf` |
 | `media.nix` | 看图 / 标注 / 播放一组：`pkgs.mpv.override`（挂 `mpvScripts.mpris`，让 noctalia 的媒体组件/媒体键能看到它）+ `dotfiles/mpv/{mpv.conf,input.conf}` 两个**单文件** out-of-store 软链（不整目录链：mpv 往 `~/.config/mpv/watch_later/` 写进度）；`programs.imv`（深色底 + 浮层 + vim 的 `n`/`N` 翻图。**没**配默认打开方式：`~/.config/mimeapps.list` 是仓库外的手工文件，要改直接 `xdg-mime default imv.desktop image/png`）；`programs.satty`（截图标注，只打开已有图片）+ `wl-clipboard`（satty 的 `copy-command` 要 `wl-copy`，顺便给终端用）—— `Mod+Shift+A` 走 `dotfiles/niri/scripts/satty-last.sh` 标注最新一张截图（见第 8 节第 5 条）；`pkgs.mpvpaper` + `pkgs.procps`（视频壁纸，手动开关，见第 8 节第 20 条） |
@@ -359,15 +359,24 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
    satty 现在**装了**（`modules/home/media.nix`，连带 `wl-clipboard`），但它只做「打开已有图片来画」：
    `Mod+Shift+A` → `dotfiles/niri/scripts/satty-last.sh` 打开截图目录里最新的一张。
    也就是说 satty 不参与截图、只是标注器，`noctalia msg annotate <path>` 是它的同类替代。
-6. ghostty 保持 nixpkgs 的稳定版（`programs.ghostty` 默认的 `pkgs.ghostty`）。
-   **nightly 试过并回退了**：2026-09 曾接官方 flake（`github:ghostty-org/ghostty/tip`，
-   `programs.ghostty.package = inputs.ghostty.packages.${...}.default`）并配上上游 CI 的
-   `ghostty.cachix.org`（那个 cache 确实可用，命中的 nar.zst 约 25 MiB），但实测启动后**黑屏**，
-   所以整体回滚：`flake.nix` 的 `ghostty` 输入、`flake.lock` 的对应节点、`base.nix` 里的
-   ghostty substituter / public key 都已删除。要再试的话记得这几点：
-   - 上游 flake **不要**加 `inputs.nixpkgs.follows`（它自带 pin 的 zig overlay 和 nixpkgs）；
-   - 它的包不在 cache.nixos.org 上，得加 `https://ghostty.cachix.org` 才不用本地 zig build；
+6. ghostty 现在取**上游 flake 的包**（`inputs.ghostty`，默认分支 `main`）：
+   `modules/home/ghostty.nix` 的 `programs.ghostty.package = inputs.ghostty.packages.${…}.default`。
+   历史上 2026-09 这么试过一次（当时锁的是 CI 分支 `tip`）并**因启动黑屏回滚**，2026-11-27 按要求
+   再接一次；`tip` 分支现在已经不存在了（`git ls-remote --heads` 确认），所以只写 `github:ghostty-org/ghostty`。
+   再出问题的最小回退 = 那一行改回 `pkgs.ghostty`（再把 `base.nix` 的 substituter / key 与 flake 输入清掉）。
+   几个必须守住的点：
+   - 上游 flake **不要**加 `inputs.nixpkgs.follows`（它自带 pin 的 nixpkgs-unstable 与 zig overlay，
+     产物缓存也是按它自己那份构建的）；
+   - 它的包不在 cache.nixos.org 上，得配 `https://ghostty.cachix.org`（key 见 `modules/nixos/base.nix`）
+     才不用本地 zig build；上游 flake 的 `nixConfig` 作为 input 不生效，所以必须在本仓库再写一遍。
+     那个 cache 确实可用（2026-09 实测命中的 nar.zst 约 25 MiB，直连可达）；
    - nixpkgs 的 `pkgs.ghostty-bin` 只支持 darwin（macOS `.dmg` 重打包），Linux 上没用；
+   - `dotfiles/ghostty` 是**整目录** out-of-store 软链（见第 5 节），改配置本来就不用 rebuild —— 但别改回
+     只链 `config` 单文件：config 里的相对路径是按 `~/.config/ghostty/` 解析的，单文件链时那里没有
+     `shader/`，日志里会固定出现
+     `warning(generic_renderer): error loading custom shaders err=error.FileNotFound`
+     （`custom-shader = shader/cursor_warp.glsl` 实测就这样静默失效过），`themes/` 读到的也会是
+     仓库外手工拷的那份。
    - `dotfiles/ghostty` 是**整目录** out-of-store 软链（见第 5 节），改配置本来就不用 rebuild —— 但别改回
      只链 `config` 单文件：config 里的相对路径是按 `~/.config/ghostty/` 解析的，单文件链时那里没有
      `shader/`，日志里会固定出现

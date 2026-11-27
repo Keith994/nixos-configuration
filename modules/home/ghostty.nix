@@ -1,13 +1,16 @@
-{ config, pkgsUnstable, ... }:
+{ config, inputs, pkgs, ... }:
 
 {
   programs.ghostty = {
     enable = true;
     enableZshIntegration = true;
-    # 26.05 分支的 ghostty 还钉在 1.3.1（nixos-26.05 上也是），1.4.0 只在 unstable 里。
-    # 这里只借 unstable 的**发布版**包，不是第 6 条那个黑屏的 nightly tip；构建走 unstable
-    # 那套 GTK/zig 依赖，不碰系统 nixpkgs。
-    package = pkgsUnstable.ghostty;
+    # 包取自上游 flake（inputs.ghostty）：nixpkgs 26.05 钉在 1.3.1，unstable 那条线也落后，
+    # 而上游 flake 自带 Zig 工具链和 GTK 依赖，能拿到当前发布版。
+    # 产物不在 cache.nixos.org，靠 ghostty.cachix.org（配在 modules/nixos/base.nix）；
+    # 缓存没命中时首次 rebuild 会本地 zig build，很久。
+    # 注意：2026-09 那次接上游 flake 曾启动黑屏并回滚（AGENTS.md 第 8 节第 6 条），
+    # 再遇到先回退这一行到 pkgs.ghostty。
+    package = inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default;
   };
 
   # 整个目录 out-of-store 软链，而不是只链 `ghostty/config` 一个文件。

@@ -38,6 +38,14 @@
       };
     };
 
+    # Ghostty：直接用上游 flake 的包（nixos-26.05 钉在 1.3.1，unstable 也只是发布版）。
+    # 刻意 **不加** inputs.nixpkgs.follows：上游 nix/package.nix 是按它自己 pin 的
+    # nixpkgs-unstable 构建的（Zig 0.17 + GTK 4.22 + fontconfig 2.18），换成我们的 26.05
+    # 会版本错配；而且它的产物只在 ghostty.cachix.org 上，跟 follows 绑定后缓存必然 Miss。
+    # 分支用默认的 main —— 上游已经没有早先那次尝试用的 `tip` 分支了（git ls-remote 确认）。
+    # substituter / public key 配在 modules/nixos/base.nix，接线在 modules/home/ghostty.nix。
+    ghostty.url = "github:ghostty-org/ghostty";
+
     # Umbriel：noctalia 官方的 wlroots 合成器。只作为 greetd 里的**额外可选测试会话**，
     # 不动 niri 主线（greetd.nix 的 session.default 仍然是 "niri"）。
     # 和 noctalia 一样刻意 **不加** inputs.nixpkgs.follows：上游 flake 自带 nixos-unstable pin，

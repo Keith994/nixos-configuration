@@ -46,13 +46,17 @@
     # 附带一条免得白折腾：`modules-shrunk` 那个 output **任何公共缓存里都不会有** —— 它依赖本机的
     # rootModules，逐机不同。但它只是纯 shell 后处理（modules-closure.sh：按 rootModules 挑模块 +
     # 拷固件 + `depmod -a`），几分钟的活，**不是编译**，所以内核那几百 MB 下完之后本地很快就会结束。
+    # ghostty 同理（inputs.ghostty，见 modules/home/ghostty.nix）：它的包只在这个 cachix 上，
+    # 而且上游 flake 的 nixConfig 只在直接操作那个 flake 时生效，作为 input 时必须在这儿配一份。
     extra-substituters = [
       "https://noctalia.cachix.org"
       "https://cache.xinux.uz"
+      "https://ghostty.cachix.org"
     ];
     extra-trusted-public-keys = [
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
       "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
+      "ghostty.cachix.org-1:QB389yTa6gTyneehvqG58y0WnHjQOqgnA+wBnpWWxns="
     ];
   };
 
