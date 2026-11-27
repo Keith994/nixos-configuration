@@ -10,6 +10,8 @@ spawn-at-startup "emacs --daemon"
 // 启动的是 wrapper 而不是 noctalia：wrapper 里单独注入了代理的 mixed-port（10800），
 // 让 noctalia 自己的天气 / 壁纸请求走代理，而 niri 的 environment 保持干净。见 modules/home/noctalia.nix
 spawn-at-startup "noctalia-proxy"
-spawn-at-startup "FlClash"
+// 代理前端：Clash Party（modules/home/clash-party.nix）。FlClash / GUI.for.SingBox 两个壳都留着模块
+// 但不再 import，别同时开两个（TUN 与路由规则会互抢）。mixed-port 要在它自己界面里设成 10800。
+spawn-at-startup "clash-party"
 // spawn-at-startup "GUI.for.SingBox"
 spawn-sh-at-startup "foot --server"

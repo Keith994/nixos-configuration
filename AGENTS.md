@@ -137,11 +137,12 @@ nixfmt <file.nix>
 | `iot.nix` | 物联网 / 串口 / MQTT / Redis 一组：`mqttui`、`mosquitto`（只要客户端）、**`redis`**（只要 `redis-cli`）、`mbpoll`、`picocom`（keith 不在 `dialout` 组，现在要 sudo）、`socat`。broker 与 Redis server 都不走 NixOS service，统一在 docker 里（见 `deploy/` 那节） |
 | `network.nix` | 网络排查一组：`nmap`（connect 扫描不需要特权）、`iperf3`（只当客户端，5201 没放行）、`grpcurl`。抓包那两个在系统层，见 `modules/nixos/packet-capture.nix` |
 | `browsers.nix` | 两个浏览器：`programs.chromium` + `pkgs.google-chrome`（强制 Wayland 与 fcitx5 IME）；`inputs.zen-browser` 的 `programs.zen-browser` 模块（beta 通道，命令行 `zen-beta`；nixpkgs 里没有这个包，见第 8 节第 12 条）。两个都**没**抢默认浏览器 |
-| `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。FlClash 不在这个文件里（见下一条） |
-| `flclash.nix` | FlClash 0.9.5（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
+| `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。代理那三个壳（GUI.for.SingBox / Clash Party / FlClash）的取舍见下两条与第 15 条 |
+| `clash-party.nix` | Clash Party 2.0.5（mihomo-party 系，Electron + 内置 Mihomo 内核，gpl3Only）。nixpkgs 没有这个包，自己 pin 上游 amd64 deb（dpkg 解包 + autoPatchelf），可执行名是 `mihomo-party`（另有一条 `clash-party` 软链）。上游 postinst 会 `setuid` 的 `chrome-sandbox` 被删掉（NixOS 不该在用户 profile 里带 SUID helper，Electron 回退到 user namespace sandbox），所以它**只能**用 mixed-port / 系统代理，TUN 要自己声明式补。**当前唯一常驻的代理前端**：`dotfiles/niri/startup.kdl` 里 `spawn-at-startup "clash-party"` |
+| `flclash.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。FlClash 0.9.5（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
 | `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.05 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
-| `t3code.nix` | T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.05 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
+| `t3code.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.05 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
 | `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
 | `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
@@ -430,7 +431,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       （原始版另存 `dotfiles/starship/starship.toml.orig`）也在其中；唯一例外是 `dotfiles/ghostty/config`：
       它照旧跟踪，因为 noctalia 只往里面改/加一行 `theme = noctalia`，其余全是手写内容（见第 5 节）；
     - 系统 nixpkgs 26.05 里虽然有 `pkgs.noctalia`，但版本比上游 flake 旧、也没有模块，不要混用。
-15. GUI.for.SingBox（`modules/home/apps.nix`）：sing-box 的图形壳，也是现在唯一常驻的代理前端。
+15. 代理前端：仓库里有三个壳，**当前常驻的只有 Clash Party**（`clash-party.nix`，见下面最后一条）；
+    GUI.for.SingBox（`modules/home/apps.nix`）与 FlClash（`flclash.nix`，未 import）都只当备份。
     - **包必须取 unstable**：26.05 里 pin 的 1.23.2 上游已删 tag（`git/ref/tags/v1.23.2` → 404），
       `fetchFromGitHub` 永久失败，rebuild 会停在 "cannot download source from any mirror"；
       unstable 现在是 1.27.0，tag 还在；
@@ -438,18 +440,22 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       打了 XDG 路径补丁），所以第一次启动需要能连上 GitHub 拉内核；
     - 它不在 cache.nixos.org 上（`meta.hydraPlatforms = [ ]`），首次 rebuild 要本地编 pnpm 前端 +
       Go/wails，很慢（是编译，不是下载，别指望换镜像能加速）；
-    - **当前不在启动项里**：`dotfiles/niri/startup.kdl` 那行已注释，改由 FlClash 常驻（见下一条）；
+    - **当前不在启动项里**：`dotfiles/niri/startup.kdl` 那行已注释，常驻的是 Clash Party（见本条最后两段）；
     - 代理的 mixed-port 统一是 **10800**（HTTP / SOCKS5 共用）：`modules/home/shell.nix` 的
       `vpn` 别名、`modules/home/noctalia.nix` 的 `noctalia-proxy`、`dotfiles/niri/environment.kdl`
       里的注释都指它。改端口要一起改；
     - 它不开系统代理（非 GNOME 桌面也不该依赖 gsettings），所以需要外网的程序（nix 命令、noctalia、
       kubectl 等）各自显式指向 mixed-port。
-    - `modules/home/flclash.nix` 里还装了 **FlClash**（同一个 clash-meta 系列的另一种图形壳，Flutter +
-      GTK3、自带 FlClashCore 内核，自己 pin 上游 deb，见第 30 条）：`startup.kdl` 现在是
-      `spawn-at-startup "FlClash"`，GUI.for.SingBox 那行注释掉 —— **常驻的只有 FlClash**，两个都别同时开
-      （TUN 与路由规则会互抢）。它的 mixed-port 默认 7890，必须在 FlClash 里改成 **10800**（否则
-      `vpn` 别名 / noctalia-proxy 就指着没人监听的端口了）；这个端口是运行态设置（`~/.config/FlClash`），
-      不在仓库里，换机器要手动设。
+    - `modules/home/clash-party.nix` 装的 **Clash Party** 是现在唯一常驻的那个：`startup.kdl` 里
+      `spawn-at-startup "clash-party"`（可执行名其实是 `mihomo-party`，`clash-party` 是指向它的软链），
+      另外两个壳的启动行都注释掉了 —— 别同时开两个（TUN 与路由规则会互抢）。它自带 Mihomo 内核，
+      但上游 deb 的 `chrome-sandbox` 在打包时删了（不带 SUID），所以**只能**用 mixed-port / 系统代理；
+      它的 mixed-port 默认 7890，必须在它自己界面里改成 **10800**（否则 `vpn` 别名 / noctalia-proxy /
+      smartdns 的海外 DoH 就指着没人监听的端口了）；这个端口与订阅都是运行态设置（Electron 的
+      userData 目录，不在仓库里），换机器要手动设。
+    - `modules/home/flclash.nix` 里的 **FlClash**（同一个 clash-meta 系列的另一种图形壳，Flutter +
+      GTK3、自带 FlClashCore 内核，自己 pin 上游 deb，见第 30 条）**已不再 import**，文件留着备查；
+      它的 mixed-port 默认同样是 7890，要启用就得改成 10800。
 16. 光标主题统一成 `Bibata-Modern-Ice`、尺寸 24，**四处字面量必须一致**：
     `modules/nixos/icons.nix`（装包，system 级是为了 greeter 用户也解析得到）、`modules/nixos/greetd.nix`
     （`greeter.toml` 的 `cursor.theme` / `cursor.size`）、`dotfiles/niri/environment.kdl` 的
@@ -904,7 +910,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - 兜底：transcript 不可读 / 超过 20MB / 出现表里没有的模型（且真有 token 消耗）时，回落到
       claude 给的 `total_cost_usd`（就是那个虚高的数）。`<synthetic>` 这类零消耗行不算未知模型。
 
-30. FlClash（`modules/home/flclash.nix`）：**不要以为它能在应用里自更新，也别指望 nixpkgs 跟版本**。
+30. FlClash（`modules/home/flclash.nix`，**当前未 import**，留着备查）：**不要以为它能在应用里自更新，也别指望 nixpkgs 跟版本**。
     - 版本三条线的现状：26.05 的 `pkgs.flclash` 停在 **0.8.92**（这套代码 26.05 期间不会有新版本）；
       `pkgsUnstable.flclash` **根本不存在** —— nixpkgs 已把这个包删除，报
       `error: 'flclash' has been removed due to low number of users and lack of maintenance.`；
@@ -1063,13 +1069,13 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       ignore 里，`.envrc` 应当入库；
     - **首次拉某个版本要能出网**：uv 的 CPython 来自 GitHub Releases
       （`astral-sh/python-build-standalone`），本机直连 github.com 常超时（同第 23 条 mason 那批包），
-      所以先开 FlClash 再 `HTTPS_PROXY=http://127.0.0.1:10800 uv python install 3.12`
+      所以先开代理（Clash Party，mixed-port 10800）再 `HTTPS_PROXY=http://127.0.0.1:10800 uv python install 3.12`
       （或直接 `uv venv` 让它按需下载）。已经在 uv 缓存里的版本不需要网络；
     - uv 管的是**解释器**，项目依赖还是 `uv add` / `uv sync` 落在 `.venv` 与 `uv.lock`；
       **不要**在全局 python 上 `pip install`（store 只读，必然报 read-only）。要装跨项目的命令行工具
       用 `uv tool install <包>`，落点在 `~/.local/bin`（`shell.nix` 的 `sessionPath` 已含它）。
 
-36. t3code（`modules/home/t3code.nix`）：**不走 nixpkgs 的包**，自己 pin 上游官方 Linux deb。
+36. t3code（`modules/home/t3code.nix`，**当前未 import**，留着备查）：**不走 nixpkgs 的包**，自己 pin 上游官方 Linux deb。
     - 原因：`pkgsUnstable.t3code`（以及 master）只有 **0.1.8**，而且它是**从源码**构建 ——
       `fetchPnpmDeps` 要重拉整棵 monorepo 的 pnpm store（本机实测 **45 分钟**，daemon 没代理），
       再 `pnpm install` + TS/Electron 打包；`t3code-resource-monitor` 那个 Rust sidecar 还要
@@ -1111,7 +1117,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       整体关 AAAA；将来真有 v6 再删这一行。注意 `dns.alidns.com` 的 DoH 对 google 也返回 31.13.92.37
       （同样是 Facebook 段），只有 `doh.pub` / `dns.google` / `dns.cloudflare.com` 回真 Google 段。
       `speed-check-mode` 只排「连不通」的 IP，**不是**反污染开关。
-    - **海外 DoH 依赖 10800**（clash-party 的 mixed-port；FlClash 现在是备选）：代理没起时那几路
+    - **海外 DoH 依赖 10800**（Clash Party 的 mixed-port，另两个壳不常驻）：代理没起时那几路
       必然失败，但国内组照常应答、不需要重启 smartdns。`/cn/cn` 让 .cn 不排海外队列。
       万一以后 clash-party / FlClash 起了 TUN，DNS 会被 nft 劫持，smartdns 就退化成第二层。
     - 验证：`cat /etc/resolv.conf` 第一条应是 `nameserver 127.0.0.1`；
