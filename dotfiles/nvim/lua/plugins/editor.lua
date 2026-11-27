@@ -27,7 +27,17 @@ return {
           return utils.is_buf_valid(bufnr) and vim.g.snacks_words ~= false and vim.b[bufnr].snacks_words ~= false
         end,
       },
-      image = { enabled = true },
+      image = {
+        enabled = true,
+        doc = {
+          max_width = 160,
+          max_height = 80,
+          -- 图表原地覆盖源码；光标进入代码块时仍可编辑。
+          conceal = function(_, type)
+            return type == "math" or type == "chart"
+          end,
+        },
+      },
       input = {
         enabled = true,
       },

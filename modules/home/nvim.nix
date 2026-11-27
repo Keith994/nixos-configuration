@@ -16,6 +16,7 @@
   home.packages = with pkgs; [
     ripgrep
     fd
+    mermaid-cli # snacks.nvim 的 Mermaid 图形渲染依赖 mmdc
 
     gcc
     gnumake
