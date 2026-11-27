@@ -44,5 +44,6 @@
     progress 
     icu
     file
+    just
   ];
 }

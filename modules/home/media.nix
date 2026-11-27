@@ -56,7 +56,7 @@
         # satty 自己不带剪贴板实现，靠外部命令写 Wayland 剪贴板。
         copy-command = "wl-copy";
         output-filename = "~/Pictures/Screenshots/satty-%Y-%m-%d_%H-%M-%S.png";
-        annotation-size-factor = 2;
+        annotation-size-factor = 1;
       };
 
       # 中文标注用霞鹜文楷（modules/nixos/fonts.nix 装的）。
