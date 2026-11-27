@@ -1022,6 +1022,15 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - **不**是默认文件管理器。想要：`xdg-mime default dev.noctalia.luciole.desktop inode/directory`。
     - 包是**本地编译**（既不在 cache.nixos.org 也没有 cachix），首次 `nr` 要编 C++；也不加
       `inputs.nixpkgs.follows`（上游自带 nixos-unstable pin，要较新的 wayland-protocols 与 C++23 编译器）。
+    - **`-Werror=range-loop-construct` 卡编译**（2026-11-26，luciole revCount 476 / `8341cea`）：上游
+      `meson.build` 里是 `warning_level=3` + `werror=true`，而 `src/fs/archive_type.cpp:71` 的
+      `for (const auto [suffix, compression] : …)` 会让 GCC 报 “loop variable creates a copy from type
+      `const std::pair<…>`” 直接失败（`cc1plus: all warnings being treated as errors`），整次 `nr` 停在
+      `luciole-0.1.0.drv`。上游 main（`88bf6de`）还没修，所以 `modules/nixos/luciole.nix` 里对
+      `inputs.luciole.packages.<system>.default` 做了一层 `overrideAttrs`：`postPatch` 用
+      `substituteInPlace --replace-fail` 只把那一行改成 `const auto&`，**保留** werror。
+      上游哪天改写了那一行，`--replace-fail` 会直接让构建报错 —— 那时把整段 override 删掉即可。
+      顺手查过：新源码里 `for (const auto [` 只有这一处，改完就过。
     - wrapper 已经把 `ffmpeg` / `ffmpegthumbnailer` / `poppler-utils` / `7zz` / `xdg-terminal-exec` 塞进
       PATH，所以视频/PDF/加密 7z 缩略图与「在终端打开」开箱可用；终端靠 `xdg-terminal-exec` 自己发现。
     - 想钉偏好再加 `inputs.luciole.homeModules.default`（`settings` → 构建期 `luciole config validate`）；
