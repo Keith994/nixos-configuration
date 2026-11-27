@@ -30,9 +30,10 @@
     ../../modules/home/ai/codex.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
-    ../../modules/home/t3code.nix
-    # 内置自动更新在 store 里用不了，升版本改 version + hash 即可。
-    ../../modules/home/flclash.nix
+    # t3code / FlClash 暂时不装：FlClash 由下面的 Clash Party 取代，两者的内置自动更新
+    # 在 store 里都用不了（升版本改 version + hash 即可）。
+    # ../../modules/home/t3code.nix
+    # ../../modules/home/flclash.nix
     # Clash Party：固定上游 Electron amd64 DEB；普通用户态安装，不自动授予 TUN 权限。
     ../../modules/home/clash-party.nix
     # 只挂 ~/.claude/statusline.sh 这一条软链：claude-code 本体在 apps.nix，
