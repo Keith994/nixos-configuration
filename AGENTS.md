@@ -139,6 +139,7 @@ nixfmt <file.nix>
 | `flclash.nix` | FlClash 0.9.3（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
 | `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.05 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
+| `t3code.nix` | T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.05 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
 | `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
 | `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
@@ -1056,6 +1057,32 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - uv 管的是**解释器**，项目依赖还是 `uv add` / `uv sync` 落在 `.venv` 与 `uv.lock`；
       **不要**在全局 python 上 `pip install`（store 只读，必然报 read-only）。要装跨项目的命令行工具
       用 `uv tool install <包>`，落点在 `~/.local/bin`（`shell.nix` 的 `sessionPath` 已含它）。
+
+36. t3code（`modules/home/t3code.nix`）：**不走 nixpkgs 的包**，自己 pin 上游官方 Linux deb。
+    - 原因：`pkgsUnstable.t3code`（以及 master）只有 **0.1.8**，而且它是**从源码**构建 ——
+      `fetchPnpmDeps` 要重拉整棵 monorepo 的 pnpm store（本机实测 **45 分钟**，daemon 没代理），
+      再 `pnpm install` + TS/Electron 打包；`t3code-resource-monitor` 那个 Rust sidecar 还要
+      cargo vendor（`static.crates.io` 直连读超时，`Failed to download tarball`）。
+    - 现在的做法：`fetchurl` 拿 `T3-Code-<ver>-amd64.deb`（约 200 MiB）→ `dpkg-deb --fsys-tarfile`
+      解包 → `cp -a` 到 `$out/opt/t3code`。**必须保持 deb 的 bundle 布局**（`t3code` 与
+      `resources/` 同级），Electron 按 exe 所在目录找 `resources/app.asar`；只把带空格的
+      `T3 Code (Beta)` 目录名换成 `t3code`。
+    - `buildInputs` 照抄 nixpkgs `electron` 二进制包装的那串库（gtk3/gtk4 只是它的 buildInputs，
+      **不是**运行库全集，别只抄 `electron_44.buildInputs`）；另加 `stdenv.cc.cc.lib`（node-pty
+      的 prebuild 要 libstdc++）和 `libsecret`（keyring）。
+    - `autoPatchelfIgnoreMissingDeps = [ "libc.musl-x86_64.so.1" ]`：`app.asar.unpacked` 里带了给
+      musl 发行版用的 koffi / ffi-rs 预编译模块，本机 glibc 根本不会加载它们。
+    - 删 `resources/app-update.yml`：store 只读，electron-updater 自更新不可能成功。
+    - wrapper（`postFixup`）与 nixpkgs 那个对齐：PATH 前插 `git` / `gh` / `pkgsUnstable.codex`
+      （coding agent 的 CLI 必须能被它 spawn 到），并 `--set-default T3CODE_CLOUDFLARED_PATH`
+      指向 store 里的 cloudflared（否则 T3 Connect 会运行时下载）。
+    - 可执行名是 **`t3code`**（deb 里的原名，不是 nixpkgs 的 `t3code-desktop`）；桌面项自己用
+      `makeDesktopItem` 生成，`StartupWMClass=com.t3tools.T3Code`，图标装到
+      `$out/share/icons/hicolor/…`（注意是 `icons/hicolor`，不是 `hicolor`）。
+    - 升版本 = 改 `version` + `hash`：`curl -L -o t3.deb <release url>` 后取 `nix hash file --sri`。
+      下载走 GitHub Releases，本机直连不通，要带代理（10800）。
+    - 验证方式（不用开 GUI）：`nix-store --realise <drv>` 后跑 `$out/bin/t3code --version`，
+      应输出 `0.1.12`；`ldd $out/opt/t3code/t3code | grep 'not found'` 应为空。
 
 ## 9. 改动流程（checklist）
 

@@ -12,6 +12,9 @@
     opencode
     # vscode
 
+    # t3code 不在这个文件里：nixpkgs 只有 0.1.8（且要从源码 pnpm/cargo 构建），
+    # 这里 pin 上游 0.1.12 的官方 deb，见 modules/home/t3code.nix。
+
     # Emacs 同时提供 emacsclient，供 niri 的编辑器快捷键调用。
     pkgsUnstable.emacs-pgtk
 
