@@ -58,6 +58,7 @@
         server = [
           # 国内组：明文 UDP 最快，DoH 那份绕开链路 UDP 投毒
           "223.5.5.5 -group cn"
+          "10.10.3.254 -group cn"
           "119.29.29.29 -group cn"
           # Tailscale MagicDNS：accept-dns=false 之后它仍然在 100.100.100.100:53 上应答，
           # 只是不再写 resolv.conf。放进独立组、不进默认组，免得多等一次超时。
