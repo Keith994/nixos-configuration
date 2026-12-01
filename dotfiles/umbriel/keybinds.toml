@@ -25,7 +25,8 @@
 
 # ── 终端 ─────────────────────────────────────────────────────────────────────
 # niri: Mod+Return 拉 tmux main 会话；Mod+Shift+Return kitty；Mod+Ctrl+Return ghostty 快速终端
-"Mod+Return" = "spawn ghostty +new-window -e tmux new-session -A -s main || ghostty -e tmux new-session -A -s main"
+# "Mod+Return" = "spawn ghostty +new-window -e tmux new-session -A -s main || ghostty -e tmux new-session -A -s main"
+"Mod+Return" = "spawn ghostty +new-window -e herdr"
 "Mod+Shift+Return" = "spawn ghostty +new-window"
 "Ctrl+Alt+Return" = "spawn ghostty +toggle-quick-terminal"
 

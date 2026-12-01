@@ -42,14 +42,14 @@ let
       pkgs.stdenv.cc.cc.lib
       pkgs.systemd
       pkgs.util-linux
-      pkgs.xorg.libX11
-      pkgs.xorg.libXScrnSaver
-      pkgs.xorg.libXcomposite
-      pkgs.xorg.libXdamage
-      pkgs.xorg.libXext
-      pkgs.xorg.libXfixes
-      pkgs.xorg.libXrandr
-      pkgs.xorg.libXtst
+      pkgs.libX11
+      pkgs.libXScrnSaver
+      pkgs.libXcomposite
+      pkgs.libXdamage
+      pkgs.libXext
+      pkgs.libXfixes
+      pkgs.libXrandr
+      pkgs.libXtst
     ];
 
     dontConfigure = true;

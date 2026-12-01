@@ -46,6 +46,12 @@
     # substituter / public key 配在 modules/nixos/base.nix，接线在 modules/home/ghostty.nix。
     ghostty.url = "github:ghostty-org/ghostty";
 
+    # Yazi 固定上游发布版，避免随系统 nixpkgs 升级而改变版本。
+    yazi.url = "github:sxyazi/yazi/v26.8.15";
+
+    # Herdr 使用官方 flake 的独立依赖；通过 nix flake update herdr 手动更新。
+    herdr.url = "github:herdrdev/herdr";
+
     # Umbriel：noctalia 官方的 wlroots 合成器。只作为 greetd 里的**额外可选测试会话**，
     # 不动 niri 主线（greetd.nix 的 session.default 仍然是 "niri"）。
     # 和 noctalia 一样刻意 **不加** inputs.nixpkgs.follows：上游 flake 自带 nixos-unstable pin，
