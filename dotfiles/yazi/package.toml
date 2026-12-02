@@ -48,5 +48,10 @@ use = "Rolv-Apneseth/starship"
 rev = "ea92cf4"
 hash = "9776f378459072b6c2875eae5addc49d"
 
+[[plugin.deps]]
+use = "yazi-rs/plugins:compress"
+rev = "1ef5fe0"
+hash = "e360c7d4f40ecd5d4926dd8f5bca4774"
+
 [flavor]
 deps = []

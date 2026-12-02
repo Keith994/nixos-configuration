@@ -10,6 +10,7 @@ desc = "Diff the selected with the hovered file"
 
 [mgr]
 keymap = [
+	{ on = "C", run = "plugin compress", desc = "Compress selected files" },
 	# { on = "L", run = "plugin bypass", desc = "Recursively enter child directory, skipping children with only a single subdirectory" },
 	{ on = "l", run = "plugin bypass smart_enter", desc = "Open a file, or recursively enter child directory, skipping children with only a single subdirectory" },
 	# { on = "h", run = "leave", desc = "Go back to the parent directory" },

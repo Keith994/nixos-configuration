@@ -5,7 +5,8 @@ copy_mode = "prefix+enter"
 previous_tab = "alt+["
 next_tab = "alt+]"
 new_tab = ["prefix+c", "alt+n"]
-goto = ["prefix+g", "alt+w"]
+goto = ["prefix+g"]
+workspace_picker = "alt+w"
 navigate_workspace_down = "j"
 navigate_workspace_up = "k"
 navigate_pane_down = "down"
@@ -72,7 +73,55 @@ width = "90%"
 height = "90%"
 
 [[keys.command]]
-key = "alt+shift+g"
+key = "alt+b"
+type = "popup"
+command = "btop"
+width = "90%"
+height = "90%"
+
+[[keys.command]]
+key = "alt+d"
+type = "popup"
+command = "lazydocker"
+width = "90%"
+height = "90%"
+
+[[keys.command]]
+key = "alt+f"
 type = "plugin_action"
-command = "chmarax.gitview.toggle-tab"   # dedicated gitview tab
-description = "git view tab"
+command = "herdr-float.toggle"
+description = "Toggle floating shell"
+
+# AI 代码审查
+[[keys.command]]
+key = "alt+r"
+type = "plugin_action"
+command = "persiyanov.reviewr.toggle"
+description = "Code review"
+
+# 全局模糊搜索
+[[keys.command]]
+key = "alt+N"
+type = "plugin_action"
+command = "herdr-navigator.open"
+description = "Navigator"
+
+# 项目管理
+[[keys.command]]
+key = "alt+p"
+type = "plugin_action"
+command = "cloudmanic.herdr-plus.projects"
+description = "Projects"
+
+# 快捷命令
+[[keys.command]]
+key = "alt+a"
+type = "plugin_action"
+command = "cloudmanic.herdr-plus.quick-actions"
+description = "Quick actions"
+
+[[keys.command]]
+key = "prefix+shift+s"
+type = "plugin_action"
+command = "herdr-ssh-manager.open-picker"
+description = "SSH connections"

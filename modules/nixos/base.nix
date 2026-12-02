@@ -16,6 +16,14 @@
 
   time.timeZone = "Asia/Shanghai";
 
+  # 启动菜单限制 10 项不删除旧世代；按时间回收以释放未引用的 store 路径。
+  # 这不是保留固定数量：30 天内构建频繁时仍可能超过 10 个。
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 15d";
+  };
+
   nix.settings = {
     experimental-features = [
       "nix-command"

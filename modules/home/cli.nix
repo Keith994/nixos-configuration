@@ -45,5 +45,7 @@
     icu
     file
     just
+    sshpass
+    ncdu
   ];
 }

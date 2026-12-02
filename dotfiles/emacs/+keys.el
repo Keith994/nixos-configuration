@@ -55,7 +55,6 @@
  "M-s" #'avy-goto-char-2 ;; C-RET 快速跳转到单词
  "M-/" #'dabbrev-completion ;; M-/ 动态补全缓冲区单词
  "M-k" #'+lookup/documentation ;; M-k 查看文档
- "M-o" #'copilot-complete ;; M-o copilot补全
 
  ;;; C- map
  "C-M-." #'+lookup/type-definition
