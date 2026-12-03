@@ -1,6 +1,10 @@
 { pkgs, pkgsUnstable, ... }:
 
 {
+  # Syncthing 以当前用户运行，管理界面默认只监听本机 127.0.0.1:8384。
+  # 设备和同步目录在 Web 界面配置，不声明覆盖运行时设置。
+  services.syncthing.enable = true;
+
   # 图形界面应用：没有 programs.* 模块的、也不需要额外包装参数的放这里。
   # 需要单独塞命令行参数 / 环境变量的（chrome、ghostty 之类）仍然各自建模块。
   home.packages = with pkgs; [
