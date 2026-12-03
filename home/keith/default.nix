@@ -28,6 +28,9 @@
     ../../modules/home/ai/billion-context.nix
     # codex：OpenAI 官方 coding agent，`codex login` 走 ChatGPT Plus 订阅额度（不占 API 计费）。
     ../../modules/home/ai/codex.nix
+    # Antigravity CLI（`agy`）：Google 的 agent-first coding agent，和 IDE 是两条产品线，
+    # 自己 pin 上游 flat 二进制并关掉自更新，见文件头。
+    ../../modules/home/ai/antigravity-cli.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
     # t3code / FlClash 暂时不装：FlClash 由下面的 Clash Party 取代，两者的内置自动更新

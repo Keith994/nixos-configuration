@@ -96,6 +96,10 @@
       # VS Code（1.146.0，版本自己顶上去了，见 modules/home/vscode.nix）。
       "vscode"
 
+      # Antigravity CLI（命令 `agy`）：另一条产品线（1.x），自 pin 上游 flat 二进制，
+      # meta.license 在模块里显式写 unfree。见 modules/home/ai/antigravity-cli.nix。
+      "antigravity-cli"
+
       # VMware Workstation（宿主）：闭源二进制，meta.license = unfree 且
       # redistributable = false。个人用途自 2024-11 起免费（Broadcom 改过 EULA），
       # nixpkgs 仍按闭源标 unfree，所以照样要在这里放行。见 modules/nixos/vmware-host.nix。
