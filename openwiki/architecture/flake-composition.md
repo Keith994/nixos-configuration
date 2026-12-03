@@ -5,7 +5,7 @@ description: 单 host 单用户的装配全貌：九个 input 各自的 follows 
 tags: [flake, inputs, follows, special-args, home-manager, overlays]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
@@ -13,9 +13,9 @@ sources:
     resource: repo://home/keith/default.nix
   - id: openwiki-source-89533bc9f8c3a11a60c6d844
     resource: repo://hosts/nixos-adol/default.nix
-  - id: openwiki-source-1209ee8c7c216805ef77e4ec
-    resource: repo://modules/home/cny.nix
-generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
+  - id: openwiki-source-7915fc380c7e748aa0826274
+    resource: repo://modules/home/ai/antigravity-cli.nix
+generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
 ---
 
 # flake 装配
@@ -119,7 +119,7 @@ nixosConfigurations.nixos-adol = nixpkgs.lib.nixosSystem {
 
 - **`useGlobalPkgs = true`**：HM 直接用系统那份 `pkgs`（含 `nixpkgs.config`），不自己再 `import nixpkgs` 一次。这保证了 `modules/home/*` 里的 `pkgs` 与 `modules/nixos/*` 里的 `pkgs` 是同一个实例——否则同一个包会出现两份 store 路径。
 - **`useUserPackages = true`**：`home.packages` 被装进 `/etc/profiles/per-user/keith`（而不是只进 `~/.nix-profile`）。这条直接决定了 [devtools 里那些"不能并存"的约束](../apps/cli-tool-groups.md)：`home.path` 是一个 `buildEnv`、没传 `ignoreCollisions`，所以 rustc 与 rustup 的 shim 会撞车。
-- **`home-manager.users.keith = import ./home/keith`**：`import` 一个目录会取它的 `default.nix`（`home/keith/default.nix`），所以新加 home 模块时要改的是那个 `imports` 列表（现在是 `#L4-L72`，39 条），不是 `flake.nix`。列表按「基础（cli/open/git/shell/starship）→ 终端与桌面（ghostty/foot/tmux/media/niri/noctalia/rime）→ AI 工具（dsh/pi/billion-context）→ 应用（browsers/apps/claude/cny/vscode/wechat）→ 按用途分组的命令行工具（edge/iot/network）→ 自打包客户端（dbeaver-ee/sqlkit）」排开，新模块就插在对应那一段里。`cny.nix` 就是最新加的那条：它不装包，只挂 `~/.local/bin/cny-rate` 与 pi 的 `cny-cost` 扩展两条软链（汇率换算，被 claude 状态栏和 pi footer 共用，见 [图形应用](../apps/desktop-applications.md)）。Nix **不会自动发现** `modules/home/*.nix`——写文件不等于启用，忘了登记的表现是「文件写了但毫无反应」（同 [快速上手](../quickstart.md) 的登记表）。
+- **`home-manager.users.keith = import ./home/keith`**：`import` 一个目录会取它的 `default.nix`（`home/keith/default.nix`），所以新加 home 模块时要改的是那个 `imports` 列表（现在是 `#L4-L75`，41 条），不是 `flake.nix`。列表按「基础（cli/open/git/shell/starship/nvim）→ 终端与桌面（ghostty/foot/kitty/tmux/media/devtools/python/yazi）→ 桌面会话（niri/umbriel/noctalia/rime）→ AI 工具（dsh/pi/billion-context/codex/antigravity-cli）→ 应用（browsers/apps/clash-party/claude/cny/vscode/wechat/fontconfig）→ 按用途分组的命令行工具（edge/iot/network/android/kdeconnect）→ 自打包客户端（dbeaver-ee/sqlkit/dbx）」排开，新模块就插在对应那一段里。`antigravity-cli.nix` 是最近加的那条：它不取 nixpkgs 的包，只 pin 上游 flat 二进制、装成 `agy` 并关掉自更新（见 [自打包软件](../apps/custom-packaged-software.md)）；前一条 `cny.nix` 不装包，只挂 `~/.local/bin/cny-rate` 与 pi 的 `cny-cost` 扩展两条软链（汇率换算，被 claude 状态栏和 pi footer 共用，见 [图形应用](../apps/desktop-applications.md)）。Nix **不会自动发现** `modules/home/*.nix`——写文件不等于启用，忘了登记的表现是「文件写了但毫无反应」（同 [快速上手](../quickstart.md) 的登记表）。
 
 ## 两层 `stateVersion`
 

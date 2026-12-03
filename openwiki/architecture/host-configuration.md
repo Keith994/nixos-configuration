@@ -5,7 +5,7 @@ description: hosts/nixos-adol 到底承担什么——imports 清单即启用开
 tags: [host, boot, users, groups, locale, impure, hardware]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-89533bc9f8c3a11a60c6d844
     resource: repo://hosts/nixos-adol/default.nix
@@ -15,7 +15,7 @@ sources:
     resource: repo://modules/nixos/noctalia.nix
   - id: openwiki-source-173c9b81bdfb9ab0e8cadcda
     resource: repo://modules/nixos/packet-capture.nix
-generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
+generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
 ---
 
 # 主机层：`hosts/nixos-adol`
@@ -45,18 +45,18 @@ imports = [
   ../../modules/nixos/ollama.nix
   ../../modules/nixos/docker.nix
   ../../modules/nixos/tailscale.nix
-  ../../modules/nixos/smartdns.nix
+  # ../../modules/nixos/smartdns.nix
   ../../modules/nixos/todesk.nix
   ../../modules/nixos/packet-capture.nix
   ../../modules/nixos/vmware-host.nix
 ];
 ```
 
-清单本身在 `hosts/nixos-adol/default.nix#L4-L35`（23 条），文件里的顺序就是执行/阅读顺序，但**顺序对求值结果无影响**——模块间靠选项声明合并，不靠 import 先后。
+清单本身在 `hosts/nixos-adol/default.nix#L4-L35`（22 条：`hardware-configuration.nix` + 21 个系统模块），文件里的顺序就是执行/阅读顺序，但**顺序对求值结果无影响**——模块间靠选项声明合并，不靠 import 先后。
 
 Nix **不会自动发现** `modules/nixos/*.nix`——写文件不等于启用。这条清单的副作用是"注释掉一行 = 关掉一整块能力"，比 `enable = false` 更彻底（模块里的 `imports` 也不会被求值）。
 
-现成的例子：`modules/nixos/vmware.nix`（guest 方向的 VMware 支持）存在但**没被任何 host import**，所以它是纯粹的死代码——保留是为了将来在虚拟机里跑这台机器时直接加一行。同理，`modules/nixos/vmware-host.nix` 只被这一台 import 一次，装的是**宿主**侧（VMware Workstation）。
+现成的例子：`modules/nixos/vmware.nix`（guest 方向的 VMware 支持）存在但**没被任何 host import**，所以它是纯粹的死代码——保留是为了将来在虚拟机里跑这台机器时直接加一行。同理，`modules/nixos/vmware-host.nix` 只被这一台 import 一次，装的是**宿主**侧（VMware Workstation）。反方向的例子是 `modules/nixos/smartdns.nix`：文件还在、模块也还能用，但 import 那一行**当前是注释掉的**（DNS 那层暂时不接），要恢复就把注释去掉再 rebuild。
 
 `modules/nixos/bluetooth.nix` 是最近才从 `noctalia.nix` 里**拆出来**的：原本只有一行 `hardware.bluetooth.enable`，现在装载了 BlueZ 的调优（关 `btusb` 的 USB 自动挂起、重连间隔封顶、`input.conf` 的键鼠 HID 参数）与 udev 规则。放在 `noctalia.nix` 里不对——它跟桌面 shell 无关，没有 noctalia 也该生效（详见 [系统基础层](../systems/system-foundation.md) 的蓝牙一节）。
 

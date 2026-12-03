@@ -5,7 +5,7 @@ description: 终端相关模块如何协作：zsh 的补全与历史取舍、nr/
 tags: [terminal, zsh, starship, ghostty, foot, tmux, open, sessionPath]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-e17953c102e012232005ab85
     resource: repo://modules/home/foot.nix

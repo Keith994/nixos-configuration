@@ -1,12 +1,14 @@
 ---
 type: packaging-casebook
 title: 自打包软件：DBeaver EE、SqlKit 与 npm 系工具
-description: 仓库里五个自己写 derivation 的案例——为什么不用 nixpkgs 的现成包、每个包的坑在哪、升级时要同步改什么，以及它们共同暴露的"仓库外状态"边界。
-tags: [packaging, derivation, npm, appimage, dbeaver, dsh, upgrade]
+description: 仓库里六个自己写 derivation 的案例——为什么不用 nixpkgs 的现成包、每个包的坑在哪、升级时要同步改什么，以及它们共同暴露的"仓库外状态"边界。
+tags: [packaging, derivation, npm, appimage, dbeaver, dsh, antigravity, flat-binary, upgrade]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
+  - id: openwiki-source-7915fc380c7e748aa0826274
+    resource: repo://modules/home/ai/antigravity-cli.nix
   - id: openwiki-source-a45bbf6d9e8707892882f786
     resource: repo://modules/home/ai/billion-context.nix
   - id: openwiki-source-7634f7486c5683219488bcd5
@@ -19,12 +21,14 @@ sources:
     resource: repo://modules/home/dbeaver-ee.nix
   - id: openwiki-source-57b5c2dd7cb85d29cc3ee829
     resource: repo://modules/home/sqlkit.nix
-generated: { by: "pi", at: "2026-11-16T06:21:22.231Z" }
+  - id: openwiki-source-5aa0bdb44bb756ae47154906
+    resource: repo://modules/nixos/base.nix
+generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
 ---
 
-# 自打包软件：五个案例
+# 自打包软件：六个案例
 
-这一层不是"顺手学 Nix 打包"，而是**nixpkgs 里真的没有、或者现成的那个不能用**。五个案例的共性比差异更值得记：每一个都把一部分真实状态留在了仓库外，而仓库里 pin 的只是"能复现出同样二进制的那几个字面量"。
+这一层不是"顺手学 Nix 打包"，而是**nixpkgs 里真的没有、或者现成的那个不能用**。六个案例的共性比差异更值得记：每一个都把一部分真实状态留在了仓库外，而仓库里 pin 的只是"能复现出同样二进制的那几个字面量"。
 
 ## 案例一：DBeaver Enterprise Edition（`modules/home/dbeaver-ee.nix`）
 
@@ -154,6 +158,51 @@ curl -s https://registry.npmjs.org/dsh-better-sidebar \
 
 最简单的那个：`pkgsUnstable.pi-coding-agent`。26.05 的 nixpkgs 里还停在 0.75.4，unstable 已 1.5.2；MIT、不涉及 unfree；`mainProgram = pi`，不像 dsh 要走 npx；只要求 Node ≥ 20.6，没有原生 addon 那套坑。`flake.lock` 的 `nixpkgs-unstable` 曾临时钉在某个提交（分支还没带上升级），分支前进后 `nu nixpkgs-unstable` 即可回到分支头。
 
+## 案例六：Antigravity CLI（`modules/home/ai/antigravity-cli.nix`）
+
+Google 的 Antigravity 有两条独立产品线：**IDE**（2.x，闭源 VS Code 定制，`antigravity-ide`）和 **CLI**（1.x，命令名 `agy`，agent-first 的终端 agent）。本仓库只装后者，而且是纯 flat 二进制 pin。
+
+### 为什么自己打包
+
+nixpkgs 里没有 `agy`：26.05 只有旧的 `pkgs.antigravity` 1.23.2（已废弃的产品名，构建产物可执行叫 `antigravity`），unstable 里是 `antigravity-ide` 2.7.0 —— 都是 IDE 那条线，跟 CLI 不是一个东西（版本号也不同步）。上游 CLI 只发预编译二进制：`install.sh` 从 GCS 拉一个 tar，tar 里**只有一个文件**。
+
+### pin 什么：manifest 里的三个字面量
+
+```nix
+version = "1.5.22";
+build = "5241614164164608";   # url 里的 <version>-<build> 段
+# https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.22-5241614164164608/linux-x64/cli_linux_x64.tar.gz
+# 104,935,968 B ≈ 105 MB，sha512 见 manifest
+```
+
+manifest 在 `https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json`，按平台分文件（`linux_amd64` / `linux_amd64_musl` / `linux_arm64` …），本机要的是 `linux_amd64`。它给的 hash 是 **hex 的 sha512**，写进模块要转 SRI（`nix hash convert --hash-algo sha512 --to sri <hex>`），用 `sha512sum` 对下载物核一遍最省事。
+
+### 安装：`dontUnpack` + 改名
+
+tar 内文件名是 `antigravity` 而不是 `agy`，所以不走 `unpackPhase`：
+
+```nix
+dontUnpack = true;
+installPhase = ''
+  tar -xzf $src antigravity
+  install -Dm755 antigravity $out/bin/agy
+'';
+```
+
+二进制是 Go + cgo 的动态 ELF，`NEEDED` 只有 glibc 那一组（`libresolv`/`libpthread`/`libm`/`libdl`/`librt`/`libc`），所以 `autoPatchelfHook` 补一次 interpreter 就够，**不需要** `buildFHSEnv`（对比 [ToDesk](../apps/desktop-applications.md) 那种要 FHS 的）。`dontStrip = true`：Go 的 pclntab 就是它的符号表，strip 掉之后崩溃栈和 `--version` 的 build info 会失真。
+
+### 不要跑 `agy install`
+
+官方 `install.sh` 干两件事：把二进制放进 `~/.local/bin/agy`，然后跑 `agy install` 写 PATH/alias 到 `~/.zshrc` / `~/.profile` / `~/.bashrc` / `~/.zprofile`。本仓库里这几个文件都是 home-manager 生成的 store 软链，写入必然报错；而 PATH 已经由 `home.packages` 提供，那一步本来也不需要。
+
+### 自更新：wrapper 关掉
+
+上游在普通运行时会起后台更新进程去替换自身，在只读 store 里必然失败。`strings` 里能查到 `AGY_CLI_DISABLE_AUTO_UPDATE`，所以外面套一层 `symlinkJoin` + `wrapProgram $out/bin/agy --set AGY_CLI_DISABLE_AUTO_UPDATE 1`。**升级因此不能靠程序自己**：改 `version` / `build` / `hash` 再 `nr`。
+
+### 白名单：pname 要与白名单一致
+
+CLI 是闭源产物，`meta.license = unfree`，放行写在 `modules/nixos/base.nix` 的 `allowUnfreePredicate` 里，值必须是内层 derivation 的名字（`antigravity-cli`）——外层 `symlinkJoin` 起的 name（`antigravity-cli-1.5.22`）不参与判定。
+
 ## 共性：仓库里 pin 什么，仓库外留什么
 
 | 案例 | 仓库里 pin 的 | 仓库外的真实状态 |
@@ -162,6 +211,7 @@ curl -s https://registry.npmjs.org/dsh-better-sidebar \
 | SqlKit | version / url / sha256 | 无 |
 | billion-context | version / 锁文件（入库）/ npmDepsHash | `~/.cache/billion-context` 里运行时下下来的引擎；claude lane 写进 `~/.claude/settings.json`、`~/.claude.json` 的托管块（**hook 钉死 store 路径，升 version 后要重跑 `bili plugin install claude`**） |
 | dsh | runtime 版本 + wrapper | 整套插件目录、`compatibility.json`、`pnpm-workspace.yaml` |
+| Antigravity CLI | version / build / sha512 | 无（`AGY_CLI_DISABLE_AUTO_UPDATE=1` 关掉自更新，凭证由 `agy` 自己管） |
 | pi | unstable 输入 | 无 |
 
 **共同模式**：仓库只 pin"能复现同一份产物"的最小字面量；凡是运行时会写、会下载、会自更新的东西（自更新、插件、license、缓存）一律退出仓库，并用 wrapper 把这些行为关掉或改写（`ACP_AUTO_UPDATE=0`、删 `jre/`、`pnpmOnly`）。这样 `nix flake check` 与 rebuild 才是幂等的。

@@ -5,7 +5,7 @@ description: 按「我想改 X」路由到具体文件与命令：重建与否�
 tags: [quickstart, routing, rebuild, entrypoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
@@ -25,7 +25,7 @@ sources:
     resource: repo://modules/home/starship.nix
   - id: openwiki-source-2e2c2cc009fae34a231103b3
     resource: repo://modules/nixos/greetd.nix
-generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
+generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
 ---
 
 # 快速上手
@@ -91,9 +91,9 @@ generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 
 | 加的是什么 | 登记位置 |
 | --- | --- |
-| 新系统模块 `modules/nixos/x.nix` | `hosts/nixos-adol/default.nix#L4-L35` 的 `imports` 列表（当前 23 项，含 `bluetooth.nix`、`umbriel.nix`、`luciole.nix`、`todesk.nix`） |
-| 新用户模块 `modules/home/x.nix` | `home/keith/default.nix#L4-L72` 的 `imports` 列表（当前 39 项：cli/open/git/shell/starship/nvim/ghostty/foot/tmux/media/devtools/python/yazi/niri/umbriel/noctalia/rime/ai 四件（deepseek-harness、pi、billion-context、codex）/browsers/apps/t3code/flclash/clash-party/claude/cny/vscode/wechat/fontconfig/edge/iot/network/android/kdeconnect/dbeaver-ee/sqlkit/dbx） |
-| 新 flake input | `flake.nix#L4-L77`，并按需在 `outputs` 里接线（ghostty 这档要同时拼 substituter） |
+| 新系统模块 `modules/nixos/x.nix` | `hosts/nixos-adol/default.nix#L4-L35` 的 `imports` 列表（当前 22 项：`hardware-configuration.nix` + 21 个模块，含 `bluetooth.nix`、`umbriel.nix`、`luciole.nix`、`todesk.nix`；`smartdns.nix` 那行当前注释掉了） |
+| 新用户模块 `modules/home/x.nix` | `home/keith/default.nix#L4-L75` 的 `imports` 列表（当前 41 项：cli/open/git/shell/starship/nvim/ghostty/foot/kitty/tmux/media/devtools/python/yazi/niri/umbriel/noctalia/rime/ai 五件（deepseek-harness、pi、billion-context、codex、antigravity-cli）/browsers/apps/clash-party/claude/cny/vscode/wechat/fontconfig/edge/iot/network/android/kdeconnect/dbeaver-ee/sqlkit/dbx；t3code/flclash 两行注释着） |
+| 新 flake input | `flake.nix#L4-L83`（当前 11 个 input），并按需在 `outputs` 里接线（ghostty 这档要同时拼 substituter） |
 | 手工脚本 | `scripts/` + `modules/home/shell.nix#L19` 的 `home.file` 软链 |
 | 常驻服务 | `deploy/<name>/docker-compose.yml` + `scripts/<name>.sh`（**不写 `services.*`**） |
 | 新的仓库外密钥文件 | 补 `.gitignore`，并在用它的地方 `source`/`readFile` |

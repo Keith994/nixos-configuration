@@ -5,10 +5,12 @@ description: "「这个包从哪来」的全部规则：默认 26.05、pkgsUnsta
 tags: [packages, unstable, unfree, insecure, substituters, overlays, cache]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
+  - id: openwiki-source-7915fc380c7e748aa0826274
+    resource: repo://modules/home/ai/antigravity-cli.nix
   - id: openwiki-source-7db1d4e1216a609f0fc45933
     resource: repo://modules/home/ai/codex.nix
   - id: openwiki-source-359972deb8d5a800b58ab1b6
@@ -23,7 +25,7 @@ sources:
     resource: repo://modules/nixos/base.nix
   - id: openwiki-source-4b04f21450d5d6a346b6324d
     resource: repo://modules/nixos/kernel.nix
-generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
+generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
 ---
 
 # 包源与二进制缓存
@@ -35,7 +37,9 @@ generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
 | 默认 | `pkgs.foo` | 一切正常情况。26.05 里有、版本够用 |
 | 单包吃 unstable | `pkgsUnstable.foo` | 26.05 缺这个包、版本落后到不可用、或上游 tag 已删导致 stable 那份永久构建失败 |
 | 上游 flake 的包 | `inputs.foo.packages.${system}.default` | 上游自己维护 flake 且它的包按自带的 nixpkgs pin 构建，跟随本仓库会版本错配 |
-| 自己打包 | `writeShellApplication` / `appimageTools` / `buildNpmPackage` / `overrideAttrs` | 三个 nixpkgs 都没有，或官方发行物必须整形 |
+| 自己打包 | `writeShellApplication` / `appimageTools` / `buildNpmPackage` / `overrideAttrs` / `fetchurl` + `dontUnpack` | 三个 nixpkgs 都没有，或官方发行物必须整形 |
+
+**注意第三、第四档的区别**：上游 flake 那档是"复用上游的构建脚本"，自己打包这档连构建都不用——像 `antigravity-cli` 只是把上游发的 flat 二进制 tar 解出来、改个名、`autoPatchelfHook` 补一次 interpreter，pin 的字面量就是 `version` / `build` / `sha512` 三个（详见 [自打包软件](../apps/custom-packaged-software.md)）。
 
 **目前 `pkgsUnstable` 的五个使用者**（不多不少，加第六个之前先看下面的代价）：`wechat`、`gui-for-singbox`、`emacs-pgtk`、`pi-coding-agent`、`codex`。前三项是"26.05 里太旧/不存在"（`gui-for-singbox` 更是上游 tag 已删），后两项是版本差距太大；共同特征是**只取包、不接模块**。
 
@@ -60,14 +64,14 @@ package = inputs.ghostty.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
 ## unfree 与 insecure：两种放行，两种写法
 
-**unfree 白名单**（系统层 `base.nix` 的 `allowUnfreePredicate`，L81-L105）放的是"闭源但我要用"的包，收窄到包名：`google-chrome`、`obsidian`、`feishu`、`claude-code`、`opencode`、`vscode`（1.146.0，自己顶的版本，见 [桌面应用](../apps/desktop-applications.md)）、`vmware-workstation`、`dbeaver-ee`、`todesk`。
+**unfree 白名单**（系统层 `base.nix` 的 `allowUnfreePredicate`，L89-L117）放的是"闭源但我要用"的包，收窄到包名：`google-chrome`、`obsidian`、`feishu`、`claude-code`、`opencode`、`vscode`（1.146.0，自己顶的版本，见 [桌面应用](../apps/desktop-applications.md)）、`antigravity-cli`（命令 `agy`，自己 pin 的闭源 flat 二进制，见 [自打包软件](../apps/custom-packaged-software.md)）、`vmware-workstation`、`dbeaver-ee`、`todesk`。
 
 两条容易踩的规则：
 
 - **unstable 实例有自己的一份白名单**（`flake.nix` 里 `pkgsUnstable.config.allowUnfreePredicate`，只放行 `"wechat"`）。所以 `wechat` **不在**系统层那份表里——它挪到 unstable 之后，放行也跟着挪了。加新的 unfree 包时先想清楚它走哪个实例，然后只改那一边。
 - 注释里"加包时别忘了同步这个白名单"是给未来的自己看的：unfree 包漏放行的报错发生在**求值期**，整个 `nix eval` 都跑不动，不是只影响那一个包。
 
-**insecure 放行**只有一行：`permittedInsecurePackages = [ "pnpm-10.34.0" ]`（`base.nix` L121）。
+**insecure 放行**只有一行：`permittedInsecurePackages = [ "pnpm-10.34.0" ]`（`base.nix` L133）。
 
 - 不放行会让**整个 flake 求值失败**（`error: Package ‘pnpm-10.34.0’ is marked as insecure`），连带 `nr`/`nb`/`nc` 全跑不动——这是"局部问题变成全局阻塞"的典型。
 - 为什么不直接升 pnpm 11：`iot-edge-ui` 的锁文件是 `lockfileVersion 9.0`，11 会把它重写成 10.0，在共享仓库里多一条无关 diff。

@@ -5,7 +5,7 @@ description: GUI 应用的分组规则，以及"什么时候需要额外包一�
 tags: [gui, browsers, wechat, mpv, wayland, ime, home-manager]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-9164e62855883ece2845cb88
     resource: repo://dotfiles/claude/statusline.sh

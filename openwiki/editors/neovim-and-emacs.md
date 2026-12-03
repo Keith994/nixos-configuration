@@ -5,7 +5,7 @@ description: 两套编辑器的接线方式与真实状态——nvim 是系统�
 tags: [nvim, emacs, doom, lsp, mason, jdtls, rustup, symlink]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore

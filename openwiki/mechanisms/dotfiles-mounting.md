@@ -5,7 +5,7 @@ description: 本仓库最核心的机制——为什么用 mkOutOfStoreSymlink �
 tags: [dotfiles, symlink, out-of-store, home-manager, activation, noctalia]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-27T03:15:15.509Z
+    at: 2026-12-03T06:36:15.278Z
 sources:
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
@@ -37,7 +37,7 @@ sources:
     resource: repo://modules/home/tmux.nix
   - id: openwiki-source-3a66a807e17c5a2c6b505e18
     resource: repo://modules/home/yazi.nix
-generated: { by: "pi", at: "2026-11-27T03:15:15.509Z" }
+generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
 ---
 
 # dotfiles 挂载机制
@@ -74,6 +74,7 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 | `dotfiles/noctalia/config.toml` | `programs.noctalia.settings`（构建期 validate） | 由模块决定 | **是** |
 | `dotfiles/tmux/tmux.conf` | `builtins.readFile` 读进 store | 内联进生成的配置 | **是** |
 | `dotfiles/tmux/.gitmux.conf`、`tmux-nerd-font-window-name.yml` | 普通 `source` | `~/.config/tmux/` | **是** |
+| `dotfiles/herdr/config.toml`（单文件，可写） | out-of-store 软链 | `~/.config/herdr/config.toml` | 否 |
 | `dotfiles/rime/default.custom.yaml` | activation 里 `install` 一份可写副本 | `~/.local/share/fcitx5/rime/` | **是** |
 | `dotfiles/emacs/`（Doom 的 `~/.doom.d`） | **无挂载**（未部署） | — | — |
 
@@ -144,6 +145,8 @@ HM 默认把文件放进 store 再软链过去。对静态配置没问题，但�
 - `.gitmux.conf` 与 `tmux-nerd-font-window-name.yml` 必须走 `xdg.configFile` 显式链接，因为 `status-right` 直接调用 `gitmux`、插件也从 `$HOME/.config/tmux/` 读自己的 yml——路径不存在时对应段落**静默变空**，不报错。
 
 这两个文件是只读消费者，所以普通 `source` 就够，不需要 out-of-store。
+
+反例是同一个模块里的 `dotfiles/herdr/config.toml`：Herdr 自己会改写配置，所以它走 `mkOutOfStoreSymlink` 指回工作区，改完不用 rebuild；`herdr` 包本身（`inputs.herdr.packages.${system}.default`）和 `gitmux` 一起在 `home.packages` 里。
 
 ## 相关内容
 
