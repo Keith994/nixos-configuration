@@ -11,8 +11,8 @@
 | 类型 | 单机 NixOS + home-manager flake 配置 |
 | 主机 | `nixos-adol`（`networking.hostName = "adol"`） |
 | 用户 | `keith`（属组 `wheel`、`networkmanager`、`docker`、`pcap`、`wireshark`；后两个是抓包免 sudo 用的，见 `modules/nixos/packet-capture.nix`） |
-| 系统 / stateVersion | `26.05` |
-| 输入 | `nixpkgs` → `nixos-26.05`；`home-manager` → `release-26.05`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`luciole` → `git+https://github.com/noctalia-dev/luciole`（**不** follows，见第 8 节第 34 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条）；`ghostty` → `github:ghostty-org/ghostty`（**不** follows，ghostty 包装上游 flake 的包，见第 8 节第 6 条） |
+| 系统 / stateVersion | `26.11` |
+| 输入 | `nixpkgs` → `nixos-26.11`；`home-manager` → `release-26.11`（follows nixpkgs）；`noctalia` → `github:noctalia-dev/noctalia/cachix`（**不** follows，见第 8 节第 14 条）；`zen-browser` → `github:0xc000022070/zen-browser-flake`（两个 follows 都加，见第 8 节第 12 条）；`umbriel` → `git+https://github.com/noctalia-dev/umbriel`（**不** follows，见第 8 节第 33 条）；`luciole` → `git+https://github.com/noctalia-dev/luciole`（**不** follows，见第 8 节第 34 条）；`nixpkgs-unstable` → `nixos-unstable`（**不** follows，只给 wechat、gui-for-singbox、pi 三个包用，见第 8 节第 15、17、19 条）；`nix-cachyos-kernel` → `github:xddxdd/nix-cachyos-kernel/release`（**不** follows，CachyOS 内核用，见第 8 节第 21 条）；`ghostty` → `github:ghostty-org/ghostty`（**不** follows，ghostty 包装上游 flake 的包，见第 8 节第 6 条） |
 | 时区 / 桌面 | `Asia/Shanghai` / niri + Noctalia(v5) + noctalia-greeter 登录器；会话选择器里另有 Umbriel（可选测试会话，默认会话仍是 niri，见第 8 节第 33 条） |
 | 上游远端 | `git@github.com:Keith994/nixos-configuration.git`（本地目录名是 `~/nix-config`） |
 
@@ -123,7 +123,7 @@ nixfmt <file.nix>
 | `nvim.nix` | EDITOR/VISUAL=nvim、`vi`/`vim` 别名、编译依赖；`~/.config/nvim` 软链到仓库 |
 | `ghostty.nix` | ghostty（包取 `inputs.ghostty` 上游 flake，不走 nixpkgs）+ zsh 集成；整个 `dotfiles/ghostty` **目录** out-of-store 软链（config 里的相对路径 `shader/`、`themes/` 和 noctalia 写的 `themes/noctalia` 都得落在仓库里，见第 5、8 节；上游 flake 的黑屏历史见第 8 节第 6 条） |
 | `foot.nix` | 装 `foot` / `footclient`，整个 `dotfiles/foot` 目录 out-of-store 软链到 `~/.config/foot`；server 由 niri 启动项拉起（见第 8 节第 13 条） |
-| `kitty.nix` | kitty 终端（`dotfiles/niri/keys.kdl` 的 `Mod+Shift+Return` 启的就是它）：**自己 pin 上游 Release**（当前 0.51.1；26.05 = 0.49.1、unstable = 0.51.0），`overrideAttrs` 只换 `version` / `src` / `goModules.vendorHash`，nixpkgs 那三个 patch 在 0.51.1 上仍打得上。**不用** `programs.kitty` 模块（它无条件写 `~/.config/kitty/kitty.conf`，与整目录软链冲突），改成 `home.packages` + `xdg.configFile."kitty"` 整目录 out-of-store 软链。配置逐条对着 `dotfiles/ghostty/config` 翻，差异见第 8 节第 38 条 |
+| `kitty.nix` | kitty 终端（`dotfiles/niri/keys.kdl` 的 `Mod+Shift+Return` 启的就是它）：**自己 pin 上游 Release**（当前 0.51.1；26.11 = 0.49.1、unstable = 0.51.0），`overrideAttrs` 只换 `version` / `src` / `goModules.vendorHash`，nixpkgs 那三个 patch 在 0.51.1 上仍打得上。**不用** `programs.kitty` 模块（它无条件写 `~/.config/kitty/kitty.conf`，与整目录软链冲突），改成 `home.packages` + `xdg.configFile."kitty"` 整目录 out-of-store 软链。配置逐条对着 `dotfiles/ghostty/config` 翻，差异见第 8 节第 38 条 |
 | `tmux.nix` | tmux，配置用 `builtins.readFile ../../dotfiles/tmux/tmux.conf` |
 | `media.nix` | 看图 / 标注 / 播放一组：`pkgs.mpv.override`（挂 `mpvScripts.mpris`，让 noctalia 的媒体组件/媒体键能看到它）+ `dotfiles/mpv/{mpv.conf,input.conf}` 两个**单文件** out-of-store 软链（不整目录链：mpv 往 `~/.config/mpv/watch_later/` 写进度）；`programs.imv`（深色底 + 浮层 + vim 的 `n`/`N` 翻图。**没**配默认打开方式：`~/.config/mimeapps.list` 是仓库外的手工文件，要改直接 `xdg-mime default imv.desktop image/png`）；`programs.satty`（截图标注，只打开已有图片）+ `wl-clipboard`（satty 的 `copy-command` 要 `wl-copy`，顺便给终端用）—— `Mod+Shift+A` 走 `dotfiles/niri/scripts/satty-last.sh` 标注最新一张截图（见第 8 节第 5 条）；`pkgs.mpvpaper` + `pkgs.procps`（视频壁纸，手动开关，见第 8 节第 20 条） |
 | `yazi.nix` | yazi + 预览依赖；整个 `dotfiles/yazi` 目录 out-of-store 软链（`ya pack` 装的东西会直接落进仓库，见第 5 节） |
@@ -139,16 +139,16 @@ nixfmt <file.nix>
 | `browsers.nix` | 两个浏览器：`programs.chromium` + `pkgs.google-chrome`（强制 Wayland 与 fcitx5 IME）；`inputs.zen-browser` 的 `programs.zen-browser` 模块（beta 通道，命令行 `zen-beta`；nixpkgs 里没有这个包，见第 8 节第 12 条）。两个都**没**抢默认浏览器 |
 | `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。代理那三个壳（GUI.for.SingBox / Clash Party / FlClash）的取舍见下两条与第 15 条 |
 | `clash-party.nix` | Clash Party 2.0.5（mihomo-party 系，Electron + 内置 Mihomo 内核，gpl3Only）。nixpkgs 没有这个包，自己 pin 上游 amd64 deb（dpkg 解包 + autoPatchelf），可执行名是 `mihomo-party`（另有一条 `clash-party` 软链）。上游 postinst 会 `setuid` 的 `chrome-sandbox` 被删掉（NixOS 不该在用户 profile 里带 SUID helper，Electron 回退到 user namespace sandbox），所以它**只能**用 mixed-port / 系统代理，TUN 要自己声明式补。**当前唯一常驻的代理前端**：`dotfiles/niri/startup.kdl` 里 `spawn-at-startup "clash-party"` |
-| `flclash.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。FlClash 0.9.5（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.05 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
-| `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.05 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
+| `flclash.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。FlClash 0.9.5（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.11 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
+| `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.11 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
-| `t3code.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.05 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
+| `t3code.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.11 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
 | `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
 | `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
-| `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.05 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
+| `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.11 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
 | `ai/billion-context.nix` | `buildNpmPackage` 打包 billion-context 0.1.213（上游只发预编译 dist，锁文件在同名子目录），产出 `bili` / `bili-proxy`；wrapper 只关自更新（`ACP_AUTO_UPDATE=0`），**不**在里面塞代理 —— 上游出口的代理写在仓库外配置文件里，见第 8 节第 31 条 |
-| `ai/codex.nix` | `pkgsUnstable.codex`（26.05 = 0.146.0，unstable = 0.167.1）。OpenAI 官方 coding agent，`codex login` 选「Sign in with ChatGPT」吃 **Plus 订阅额度**（不占 API 计费）—— 这是用上 Plus 的唯一合规路径，Claude Code 只能接 Anthropic Messages 协议端点，ChatGPT Plus 没有这种出口。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
+| `ai/codex.nix` | `pkgsUnstable.codex`（26.11 = 0.146.0，unstable = 0.167.1）。OpenAI 官方 coding agent，`codex login` 选「Sign in with ChatGPT」吃 **Plus 订阅额度**（不占 API 计费）—— 这是用上 Plus 的唯一合规路径，Claude Code 只能接 Anthropic Messages 协议端点，ChatGPT Plus 没有这种出口。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
 | `ai/antigravity-cli.nix` | Google **Antigravity CLI**（命令名 `agy`，1.5.22）。和 IDE 是两个独立产品、版本线也不同（IDE 2.x / CLI 1.x）。nixpkgs 里没这个包：自己 pin 上游 flat 二进制（`manifests/linux_amd64.json` → GCS tar，105 MB，tar 内叫 `antigravity`），`autoPatchelfHook` 修 interpreter，安装后改名 `agy`。**不要跑官方 `agy install`**：它会往 `~/.zshrc` / `~/.profile` / `~/.bashrc` / `~/.zprofile` 写 PATH/alias，而这几个是 HM 管的 store 软链，写入必炸（PATH 已由 `home.packages` 提供）。**自更新已在 wrapper 里关掉**（`AGY_CLI_DISABLE_AUTO_UPDATE=1`，store 只读），升级 = 改 version + hash（用 `nix store prefetch-file` 算） |
 
 ## 5. dotfiles 的挂载方式（决定改完要不要 rebuild）
@@ -389,7 +389,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 7. 忽略 niri 的 `machine-custom.kdl` 报错：`config.kdl` 无条件 include 它，而这个文件不进版本库
    （`.git/info/exclude` 里挡着）。umbriel 的对应物 `machine-custom.toml` 是 `[include.optional]`，
    缺文件静默忽略、不报错 —— 两件事无关，别混。
-8. `modules/nixos/greetd.nix` 没有用上游的 `services.displayManager.noctalia-greeter` 模块 —— 锁定的 nixpkgs 26.05
+8. `modules/nixos/greetd.nix` 没有用上游的 `services.displayManager.noctalia-greeter` 模块 —— 锁定的 nixpkgs 26.11
    里只有包（`pkgs.noctalia` / `pkgs.noctalia-greeter`）没有模块。两个硬约束：greeter 只读
    `/var/lib/noctalia-greeter/greeter.toml`（用 tmpfiles `L+` 软链进 store），且它靠 `XDG_DATA_DIRS`
    找 `*.desktop` 会话、会话包装脚本还要 `dbus-run-session`（greetd 服务自身环境里都没有），
@@ -409,7 +409,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       只有 niri 自己 spawn 的子进程才继承 `environment {}`；umbriel 会把 `[environment] LANG=zh_CN.UTF-8`
       发布到 user manager 和 D-Bus，所以那边几乎全是 `zh` —— 同一份配置在两个会话里字体不一样是预期行为。
       排查时用 `tr '\0' '\n' < /proc/<pid>/environ | grep LANG` 看进程真实环境。
-12. zen-browser 在 nixpkgs 26.05 里**不存在**，用 `inputs.zen-browser` 那个社区 flake：两个 follows 都要加
+12. zen-browser 在 nixpkgs 26.11 里**不存在**，用 `inputs.zen-browser` 那个社区 flake：两个 follows 都要加
     （nixpkgs follows 是为了 autoPatchelfHook 链到版本匹配的系统库，home-manager follows 是为了它的
     mkFirefoxModule 语义跟本地 HM 一致）。装出来的命令是 `zen-beta`，不带包装的 `zen` 不要直接用。
 13. foot 是整目录 out-of-store 软链（原因见第 5 节），因此**不能**再设 `programs.foot.settings`
@@ -431,10 +431,10 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - 模板的渲染产物**不入库**（`.gitignore` 按路径忽略，清单见第 5 节），starship 的运行中配置
       （原始版另存 `dotfiles/starship/starship.toml.orig`）也在其中；唯一例外是 `dotfiles/ghostty/config`：
       它照旧跟踪，因为 noctalia 只往里面改/加一行 `theme = noctalia`，其余全是手写内容（见第 5 节）；
-    - 系统 nixpkgs 26.05 里虽然有 `pkgs.noctalia`，但版本比上游 flake 旧、也没有模块，不要混用。
+    - 系统 nixpkgs 26.11 里虽然有 `pkgs.noctalia`，但版本比上游 flake 旧、也没有模块，不要混用。
 15. 代理前端：仓库里有三个壳，**当前常驻的只有 Clash Party**（`clash-party.nix`，见下面最后一条）；
     GUI.for.SingBox（`modules/home/apps.nix`）与 FlClash（`flclash.nix`，未 import）都只当备份。
-    - **包必须取 unstable**：26.05 里 pin 的 1.23.2 上游已删 tag（`git/ref/tags/v1.23.2` → 404），
+    - **包必须取 unstable**：26.11 里 pin 的 1.23.2 上游已删 tag（`git/ref/tags/v1.23.2` → 404），
       `fetchFromGitHub` 永久失败，rebuild 会停在 "cannot download source from any mirror"；
       unstable 现在是 1.27.0，tag 还在；
     - 这个包只给壳，sing-box 内核由 GUI 运行时自己下载到 `~/.config/GUI.for.SingBox/`（上游给 Linux
@@ -497,7 +497,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - 排查手法：`zramctl` / `cat /proc/swaps` 看用量，`cat /proc/pressure/memory` 看真实内存压力，
       `grep pswp /proc/vmstat` 看有没有真发生过换入换出（本机 1 天多 uptime 里是 0）。
 19. 微信（`modules/home/wechat.nix`）：**包**取自 unstable，且必须带上 `QT_IM_MODULE=fcitx` 才能打中文。
-    - 版本：26.05 = `wechat-4.1.1.4`、unstable = `4.1.1.8`。两个都是官方 Linux AppImage 经
+    - 版本：26.11 = `wechat-4.1.1.4`、unstable = `4.1.1.8`。两个都是官方 Linux AppImage 经
       `appimageTools.wrapAppImage` 打成 bwrap FHS 沙箱（store 里那串 `-extracted` / `-fhsenv-rootfs` /
       `-bwrap`），所以 `base.nix` 的 `allowUnfreePredicate` 里**不再**需要 `"wechat"` ——
       unfree 放行跟着 `pkgsUnstable` 挪到 `flake.nix` 了（见第 17 条）；
@@ -518,7 +518,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       fcitx5 侧用 `busctl --user list | grep -i fcitx` 确认 `org.freedesktop.portal.Fcitx` 在。
 
 20. mpvpaper（`modules/home/media.nix`）：拿 mpv 当视频壁纸，**只装包 + 一个手动开关**，不写启动项。
-    - 包在 nixpkgs 26.05 里就有（`mpvpaper-1.8`，gpl3Only，不涉及 `allowUnfreePredicate`），自带一份 mpv；
+    - 包在 nixpkgs 26.11 里就有（`mpvpaper-1.8`，gpl3Only，不涉及 `allowUnfreePredicate`），自带一份 mpv；
     - 视频目录默认 `~/Videos/wallpapers`（`MPVPAPER_DIR` 覆盖），**刻意不放在 `~/Pictures/Wallpapers`**：
       那是 noctalia 壁纸面板的图片目录，混进视频会多出一堆打不开的条目。目录不存在 / 里面没有视频时
       脚本只弹一条通知就退出；输出默认 `ALL`（`MPVPAPER_OUTPUT=DP-1` 可只给一个屏）；
@@ -536,7 +536,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     按 Zen4 编；8945H 是 Zen4 / family 25，这一档真吃得到）。四个要点：
     - **`overlays.pinned` 只往 `pkgs` 里多塞一个 `cachyosKernels` 属性，不替换本仓库的 nixpkgs**
       （上游实现就是 `final: prev: { cachyosKernels = self.legacyPackages.…; }`，根本不理 `prev`），
-      所以 home-manager 26.05 / noctalia / umbriel 的 pin 一个都不动，也不会全系统重编。**别换成
+      所以 home-manager 26.11 / noctalia / umbriel 的 pin 一个都不动，也不会全系统重编。**别换成
       `overlays.default`**：那个会拿我们的 nixpkgs 编内核，hash 与上游缓存对不上就得本地跑
       Clang+ThinLTO。同理**别加 `inputs.nixpkgs.follows`**（上游 README 明确要求，补丁是按特定内核
       版本准备的），并且用 `release` 分支而不是默认分支（前者永远指向 CI 已构建、缓存里有的提交）；
@@ -578,7 +578,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       别看到它未命中就以为缓存坏了。它只是纯 shell 后处理（`modules-closure.sh`：按 rootModules
       挑模块 + 拷固件 + `depmod -a`），几分钟的活，**不是编译**；所以内核那几百 MB 下完之后，
       本地很快就会结束。
-    - 升级内核 = `nu nix-cachyos-kernel`（内核版本从此不跟 nixpkgs 26.05 走，而是跟上上游 `release`
+    - 升级内核 = `nu nix-cachyos-kernel`（内核版本从此不跟 nixpkgs 26.11 走，而是跟上上游 `release`
       分支）。注意 `nup` 那个脚本只做 `--update-input nixpkgs`，**带不走内核**。out-of-tree 模块
       （zfs / nvidia / virtualbox / vmware）不用自己想办法：上游 `packages.nix` 已经对所有
       `linuxPackages-*` 套了 `kernelModuleLLVMOverride`（LTO 内核编外部模块必需），连 vbox / vmware
@@ -912,7 +912,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       claude 给的 `total_cost_usd`（就是那个虚高的数）。`<synthetic>` 这类零消耗行不算未知模型。
 
 30. FlClash（`modules/home/flclash.nix`，**当前未 import**，留着备查）：**不要以为它能在应用里自更新，也别指望 nixpkgs 跟版本**。
-    - 版本三条线的现状：26.05 的 `pkgs.flclash` 停在 **0.8.92**（这套代码 26.05 期间不会有新版本）；
+    - 版本三条线的现状：26.11 的 `pkgs.flclash` 停在 **0.8.92**（这套代码 26.11 期间不会有新版本）；
       `pkgsUnstable.flclash` **根本不存在** —— nixpkgs 已把这个包删除，报
       `error: 'flclash' has been removed due to low number of users and lack of maintenance.`；
       上游最新稳定版是 **0.9.5**（`0.9.5-pre.*` / `0.9.5-rs.*` 是预览 tag，其中 `-rs` 是另一条 Rust
@@ -1059,7 +1059,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     也别往 `home.packages` 里堆 `python311` / `python312`：
     - `home.path` 是 `buildEnv` 且没传 `ignoreCollisions`，两个 nixpkgs python 会同时提供
       `bin/python3` / `bin/python3-config`，装第二个就**构建失败**（同 devtools.nix 里 JDK 那条注释）；
-      所以全局只有一个 `python3`（26.05 = 3.13.x，给 `#!/usr/bin/env python3` 和一次性脚本兜底），
+      所以全局只有一个 `python3`（26.11 = 3.13.x，给 `#!/usr/bin/env python3` 和一次性脚本兜底），
       多版本一律交给 `uv`：解释器落在 `~/.local/share/uv/python`，不在 store 里、互不冲突，
       也不需要每个工程写一份 shell.nix；
     - 用法（目录级）：`py-pin 3.12` → 写 `.python-version` + `.envrc`（`use uv`）并 `direnv allow`；
@@ -1124,12 +1124,12 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - 验证：`cat /etc/resolv.conf` 第一条应是 `nameserver 127.0.0.1`；
       `resolvectl` 不适用（无 systemd-resolved），用 `dig @127.0.0.1 www.baidu.com` /
       `getent hosts www.google.com`（AAAA 已被 SOA 掉）；缓存落盘在 `/var/cache/smartdns/smartdns.cache`
-      （systemd `CacheDirectory`）。版本：26.05 是 47（unstable 48.4、上游 48.5），模块写死
+      （systemd `CacheDirectory`）。版本：26.11 是 47（unstable 48.4、上游 48.5），模块写死
       `pkgs.smartdns`，要换版本得连 `systemd.packages` / `environment.etc."default/smartdns"` 一起覆盖。
 
 38. kitty（`modules/home/kitty.nix` + `dotfiles/kitty/`）：**自己 pin 上游 Release**，且刻意不用
     `programs.kitty` 模块。
-    - 版本：26.05 的 `pkgs.kitty` 是 **0.49.1**，`pkgsUnstable` 也只到 **0.51.0**，上游 Release 已到
+    - 版本：26.11 的 `pkgs.kitty` 是 **0.49.1**，`pkgsUnstable` 也只到 **0.51.0**，上游 Release 已到
       **0.51.1**（2026-11-23），所以 `overrideAttrs` 顶 `version` / `src` / `goModules` 三样，
       其余（三个 patch、libxkbcommon runtime path、各平台依赖）沿用 nixpkgs 那份 —— 三个 patch 在
       0.51.1 上 `patch --dry-run` 实测全部打得上（`zsh-compinit.patch` 带 fuzz 2）。
@@ -1137,7 +1137,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       doublestar、regexp2 改 `/v2` …），留旧 `vendorHash` 必然 "hash mismatch"。nixpkgs 的
       goModules FOD 就是 `cp -r vendor $out`，所以本地 `go mod vendor` 后 `nix hash path vendor`
       得到的值与 build 报的 `got:` 一致，不用等一次失败。
-    - **不能用 `programs.kitty`**：HM 26.05 的 `modules/programs/kitty.nix` 无条件写
+    - **不能用 `programs.kitty`**：HM 26.11 的 `modules/programs/kitty.nix` 无条件写
       `xdg.configFile."kitty/kitty.conf"`，会和整目录 out-of-store 软链冲突（同 foot 的坑，见第 13 条）。
       所以只 `home.packages = [ kitty ]` + `xdg.configFile."kitty".source = mkOutOfStoreSymlink`。
     - 配置是照 `dotfiles/ghostty/config` 逐条翻的，没有一一对应、需要知道的地方：

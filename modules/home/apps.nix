@@ -55,7 +55,7 @@
     # 这里显式写 fresh（26.2.1.2）拿新版。选它的三点理由：不是 unfree（不用动 base.nix
     # 白名单）、cache.nixos.org 有缓存（vldgyhn7… 实测 200）、GTK3 原生 Wayland，
     # fcitx5 走 GTK 输入模块最省心。langs 里已含 zh-CN，中文界面自带，不需要 langpack。
-    libreoffice-fresh
+    libreoffice-stable
 
     nautilus
 
