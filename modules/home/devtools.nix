@@ -26,6 +26,20 @@ let
   # 包名是 jdt-language-server，**不是** jdtls（nixpkgs 里没有 jdtls 这个属性名，
   # `nix eval nixpkgs#jdtls` 会报 "Did you mean one of gitls or natls?"）。
   jdtls = pkgs.jdt-language-server;
+
+  # playwright 的浏览器 bundle。刻意用 selectBrowsers 而不是现成的
+  # `playwright-driver.browsers-chromium`：后者把 withChromiumHeadlessShell 定成 false，
+  # 而 playwright ≥1.49 的 `chromium.launch()`（默认 headless）找的是
+  # chromium_headless_shell_<rev>/chrome-headless-shell，缺了就直接报
+  # "Looks like Playwright was just installed or updated … run playwright install"
+  # （export_png.py 就是这么调的，无参 launch）。builders.json 里 headless shell 是单独一项，
+  # 不是 chromium 目录里的一个文件，所以只能同时要。
+  # 仍然跳过 firefox / webkit：export_png.py 只截 chromium，而那两个是另一套运行时。
+  # 默认带 ffmpeg（录屏用，几 MB），留着无妨。
+  playwrightBrowsers = pkgs.playwright-driver.selectBrowsers {
+    withFirefox = false;
+    withWebkit = false;
+  };
 in
 {
   home.packages = with pkgs; [
@@ -97,6 +111,16 @@ in
     trash-cli
 
     tree-sitter
+
+    # playwright 的浏览器**不在** python 包里，得单独装、并用下面的
+    # PLAYWRIGHT_BROWSERS_PATH 指过去。只装 chromium：export_png.py 只截 chromium，
+    # 三件套（chromium + firefox + webkit）整个拖下来 1 GB 起步。
+    # 必须用 nixpkgs 这份（browsers-chromium）而不是上游 `playwright install` 下的预编译包：
+    # 上游那套在 NixOS 上没有正确的动态链接器/库路径，直接跑必挂；而且它落在
+    # ~/.cache/ms-playwright，不受 nix GC 管。
+    # 注意 python 模块本身不在这里 —— 它在 modules/home/python.nix 里跟 python3
+    # 绑成 `python3.withPackages`，否则裸 python3 import 不到它。
+    playwrightBrowsers
   ];
 
   # 必须写 .home（= $out/lib/openjdk），不能直接写包路径：$out 顶层只有 bin / include
@@ -130,4 +154,12 @@ in
   # 必须前插到 PATH：home.sessionPath 是 prepend，所以这里排在 /etc/profiles/.../bin 之前。
   # （上面已经删掉 pkgs.rustc/cargo，但还是前插更稳 —— 系统闭包里别的路径也可能带 rustc。）
   home.sessionPath = [ "${config.home.homeDirectory}/.cargo/bin" ];
+
+  # playwright 找浏览器的唯一入口：指到上面那份 store 路径。
+  # 不设的话 python driver 会去 ~/.cache/ms-playwright 找，本机没有、而且那边要用
+  # `playwright install` 现场下载（GitHub → cdn.playwright.dev，直连不通，且不受 GC 管）。
+  # 反过来也**别**对 store 目录跑 `playwright install`：只读，必然报错，浏览器已经装好了。
+  # 走 sessionVariables 而不是 nixos 的 environment.variables：和 JAVA_HOME / JDTLS_HOME 一致，
+  # 从 niri / foot 拉起的进程（含 nvim 里的 agent）都拿得到。
+  home.sessionVariables.PLAYWRIGHT_BROWSERS_PATH = "${playwrightBrowsers}";
 }

@@ -99,7 +99,14 @@ in
     # 这类脚本、以及没进 venv 的一次性脚本用。**不要**在这里 pip install ——
     # store 是只读的，要装包就进项目（uv add）或 `uv tool install`。
     # 多版本共存别往这里加，见文件头的注释。
-    python3
+    #
+    # 带上了 playwright：它是 **import 型**模块（`from playwright.sync_api import …`），
+    # 单把 `python3Packages.playwright` 放进 home.packages 只会多一个 bin/playwright CLI，
+    # 裸 python3 依旧 `ModuleNotFoundError` —— 它是另一个 deriviation，不在解释器的
+    # site-packages 里。withPackages 把两者编到同一个 env，import 和 CLI 都有了。
+    # 浏览器另装（`playwright-driver.browsers-chromium`，见 devtools.nix），
+    # 靠 `PLAYWRIGHT_BROWSERS_PATH` 指过去；**别**对它跑 `playwright install`。
+    (python3.withPackages (ps: [ ps.playwright ]))
 
     pyPin
   ];
