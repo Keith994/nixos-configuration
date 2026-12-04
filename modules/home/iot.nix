@@ -31,7 +31,7 @@ let
   # AppImage 里自带的图标（108KB PNG），在 -extracted 输出的 usr/share/icons 下。
   # 单独 extract 一次复用它，避免从 -bwrap 包装脚本里反推路径。
   ardmIcon =
-    "${pkgs.appimageTools.extractType2 {
+    "${pkgs.appimageTools.extract {
       pname = "another-redis-desktop-manager";
       version = ardmVersion;
       src = ardmSrc;
