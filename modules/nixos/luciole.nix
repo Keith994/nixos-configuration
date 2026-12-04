@@ -16,20 +16,11 @@
   # 当然，回收站/网络位置需要的 services.gvfs 在 niri.nix。
   programs.luciole.enable = true;
 
-  # 上游 0.1.0（revCount 476 / 8341cea）的 meson.build 开了 warning_level=3 + werror=true，
-  # 而 src/fs/archive_type.cpp:71 的 `for (const auto [suffix, compression] : …)` 在 GCC 下会触发
-  # -Werror=range-loop-construct（structured binding 拷贝了 pair），本地编译直接失败；
-  # 上游 main（88bf6de）仍未修。这里只给那一行补引用、保留 werror ——
-  # 用 --replace-fail 是为了上游哪天改写了这一行时构建直接报错，提醒我们把这段删掉。
-  programs.luciole.package =
-    inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
-      (old: {
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace src/fs/archive_type.cpp \
-            --replace-fail 'for (const auto [suffix, compression] :' \
-              'for (const auto& [suffix, compression] :'
-        '';
-      });
+  # 曾经在这里 overrideAttrs 给 src/fs/archive_type.cpp 的 structured binding 补 `&`，
+  # 绕开 meson.build 的 warning_level=3 + werror=true 下的 -Werror=range-loop-construct。
+  # 2026-12 起上游已把那一行改成 `for (const auto& [suffix, compression] : …)`，
+  # 于是 --replace-fail 反过来让构建失败（pattern doesn't match），override 已整个删掉。
+  # 若以后又出现同类 GCC 警告导致的构建失败，再按当时那行源码重新加一层最小 override。
 
   # 想钉偏好（~/.config/luciole/config.toml，构建期跑 `luciole config validate`）再加
   # inputs.luciole.homeModules.default：注意它会把同一个包也塞进 home.packages（无害，
