@@ -122,6 +122,27 @@ in
       # 所以在 initContent 末尾抢回来。代价：`ls **<Tab>` 那个自带补全失效。
       bindkey '^I' fzf-tab-complete
 
+      # ── pi 的代理 ────────────────────────────────────────────────
+      # 模型请求那层不用管：billion-context 扩展在 pi 进程内起代理，读自己的文件
+      # 配置（~/.config/billion-context/billion-context.json 的 upstreamProxy）。
+      # 这里补的是 pi 自己的 HTTP：`pi install/update`、web 工具、pi-subs-usage，
+      # 以及它 bash 工具里起的 git/npm/uv。pi 用 undici 的 EnvHttpProxyAgent，
+      # 只认环境变量；而 NO_PROXY 为空时它是「全部走代理」（连 127.0.0.1 上的
+      # bili 端口都会被塞进 clash），所以两个必须一起给。
+      # 探测用 zsh/net/tcp（zsh 不支持 bash 那个 /dev/tcp），10800 没起就直连，
+      # 免得代理没开时 pi install 直接连接失败。
+      pi() {
+        if zmodload zsh/net/tcp 2>/dev/null && ztcp 127.0.0.1 10800 2>/dev/null; then
+          ztcp -c $REPLY
+          env http_proxy=${proxy} https_proxy=${proxy} all_proxy=${proxy} \
+            HTTP_PROXY=${proxy} HTTPS_PROXY=${proxy} ALL_PROXY=${proxy} \
+            NO_PROXY=${noProxy} no_proxy=${noProxy} \
+            pi "$@"
+        else
+          command pi "$@"
+        fi
+      }
+
       source ~/.ai-api.zsh
     '';
 
