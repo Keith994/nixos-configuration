@@ -13,7 +13,7 @@
     obsidian
     feishu
     claude-code
-    opencode
+    # opencode 改由上游 flake 提供，见 ai/opencode.nix，避免与 nixpkgs 版本冲突。
     # vscode
 
     # t3code 不在这个文件里：nixpkgs 只有 0.1.8（且要从源码 pnpm/cargo 构建），

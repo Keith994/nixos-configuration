@@ -143,6 +143,20 @@ in
         fi
       }
 
+      # OpenCode 的共享后台服务只在启动时继承环境；已运行的服务不受此包装影响。
+      # 代理可用时让客户端及其新启动的服务带上与 pi 相同的代理环境。
+      opencode() {
+        if zmodload zsh/net/tcp 2>/dev/null && ztcp 127.0.0.1 10800 2>/dev/null; then
+          ztcp -c $REPLY
+          env http_proxy=${proxy} https_proxy=${proxy} all_proxy=${proxy} \
+            HTTP_PROXY=${proxy} HTTPS_PROXY=${proxy} ALL_PROXY=${proxy} \
+            NO_PROXY=${noProxy} no_proxy=${noProxy} \
+            opencode "$@"
+        else
+          command opencode "$@"
+        fi
+      }
+
       source ~/.ai-api.zsh
     '';
 

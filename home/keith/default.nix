@@ -31,6 +31,9 @@
     # Antigravity CLI（`agy`）：Google 的 agent-first coding agent，和 IDE 是两条产品线，
     # 自己 pin 上游 flat 二进制并关掉自更新，见文件头。
     ../../modules/home/ai/antigravity-cli.nix
+    # opencode（anomalyco/opencode）：包取上游官方 flake（packages.<system>.opencode），
+    # 不走 nixpkgs —— 上游把 bun 依赖固化在 nix/hashes.json 里，见 modules/home/ai/opencode.nix。
+    ../../modules/home/ai/opencode.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
     # t3code / FlClash 暂时不装：FlClash 由下面的 Clash Party 取代，两者的内置自动更新

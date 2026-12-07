@@ -81,6 +81,15 @@
     # 改了就等于放弃缓存、本地编内核。
     # 用 release 分支而不是默认分支：release 永远指向 Hydra CI 已经构建完、缓存里有的提交。
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+
+    # OpenCode（anomalyco/opencode）：终端 AI 编码代理，取上游官方 flake 的包
+    # （`packages.${system}.opencode`），接线在 modules/home/ai/opencode.nix。
+    # 刻意 **不加** inputs.nixpkgs.follows：上游 flake 自带 nixpkgs-unstable pin，
+    # 而且把 `bun install` 的结果固化成逐版本记录的 node_modules FOD
+    # （nix/hashes.json），跟着本仓库的 nixos-26.11 求值等于换一份依赖图。
+    # 用 tag 固定版本；v2.4.5 的 node_modules 哈希在本机与上游记录不一致，
+    # 覆盖值见 modules/home/ai/opencode.nix。升版本时同步重新核对该哈希。
+    opencode.url = "github:anomalyco/opencode/v2.4.5";
   };
 
   outputs =
