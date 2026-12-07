@@ -10,7 +10,7 @@ let
   #   cd modules/home/ai/billion-context
   #   npm install --package-lock-only --ignore-scripts
   #   nix run nixpkgs#prefetch-npm-deps -- package-lock.json
-  version = "0.1.213";
+  version = "0.1.218";
 
   billion-context = pkgs.buildNpmPackage {
     pname = "billion-context";
@@ -18,7 +18,7 @@ let
 
     src = ./billion-context;
 
-    npmDepsHash = "sha256-+yOG/5RxL0nMiGfLqSUfoUIc3QJsQ72S+SsfnR/oN74=";
+    npmDepsHash = "sha256-eBkvopmRapkYK3n6qy2Uu15+aYtpAI5DMkiLtPj8dM8=";
 
     # dist/ 是随包发布的，不跑上游的 build（那需要它的 kernel/ 子模块和 tsup）。
     dontNpmBuild = true;
