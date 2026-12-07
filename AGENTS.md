@@ -144,7 +144,7 @@ nixfmt <file.nix>
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
 | `t3code.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.11 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
 | `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
-| `cny.nix` | 人民币换算的两条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏和 pi 扩展共用的一份汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）、`dotfiles/pi/extensions/cny-cost.ts` → `~/.pi/agent/extensions/cny-cost.ts`（pi 的 footer 用 `ctx.ui.setStatus` 多挂一段 ¥，内置 `$` 行不动） |
+| `cny.nix` | 一条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏用的汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）。pi 的 cny-cost 扩展（footer 额外挂 ¥）已移除 |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.11 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
 | `ai/billion-context.nix` | `buildNpmPackage` 打包 billion-context 0.1.213（上游只发预编译 dist，锁文件在同名子目录），产出 `bili` / `bili-proxy`；wrapper 只关自更新（`ACP_AUTO_UPDATE=0`），**不**在里面塞代理 —— 上游出口的代理写在仓库外配置文件里，见第 8 节第 31 条 |
@@ -164,7 +164,7 @@ nixfmt <file.nix>
 | `tmux` | 构建期 `builtins.readFile` 读进配置 | 是 |
 | `starship.toml` | `mkOutOfStoreSymlink` 指向 `dotfiles/starship/starship.toml`：**必须可写**，noctalia 会写穿它；这个运行中的文件**不入库**（`.gitignore` 忽略），手写原始版跟踪在 `dotfiles/starship/starship.toml.orig` | 否，保存即生效（换壁纸会被 noctalia 注入调色板块，见下） |
 | `claude/statusline.sh`、`claude/cn-holidays.txt`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/claude/…`，落点 `~/.claude/statusline.sh` 与 `~/.claude/cn-holidays.txt`；**不**整目录链 `~/.claude`（里面有 projects/sessions/plugins 等运行态，且 `settings.json` 被 bili 写托管块） | 否，保存即生效（Claude Code 下一步刷新就重跑脚本）；节假日清单在**下一次状态栏刷新**时生效，但缺这个文件时脚本不会报错，只是节假日按工作日算 |
-| `cny/rate.sh`、`pi/extensions/cny-cost.ts`（单文件） | 分别落到 `~/.local/bin/cny-rate` 与 `~/.pi/agent/extensions/cny-cost.ts`。汇率缓存在 `~/.cache/cny/`（仓库外），pi 那侧的 `~/.pi/agent/` 还有 settings.json 和 npm 装的插件，所以同样只链单文件 | 否；但 pi 侧扩展是**会话启动时加载**的，改完要 `/reload` 或重开 pi |
+| `cny/rate.sh`（单文件） | 落到 `~/.local/bin/cny-rate`。汇率缓存在 `~/.cache/cny/`（仓库外） | 否，保存即生效 |
 | `rime` | 自定义 activation 拷贝（见第 6 节） | 是 |
 | `gh/config.yml` | **不在仓库里**：`xdg.configFile."gh/config.yml".enable = mkForce false`，由 gh 自己写 `~/.config/gh/config.yml`（仓库外、完全可写）。默认值不丢（`editor` 空 → 回退 `$EDITOR`=nvim） | 是（改的是 HM 开关），之后改 gh 配置只需 `gh config set` |
 
