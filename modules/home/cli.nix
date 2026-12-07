@@ -41,11 +41,12 @@
     parted
     exfatprogs
     # 进度查看工具 progress -w
-    progress 
+    progress
     icu
     file
     just
     sshpass
     ncdu
+    imagemagick
   ];
 }
