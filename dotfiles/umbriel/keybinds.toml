@@ -92,6 +92,13 @@
 "Mod+4" = "workspace-switch 4"
 "Mod+5" = "workspace-switch 5"
 "Mod+6" = "workspace-switch 6"
+
+"Ctrl+Alt+1" = "workspace-switch 1"
+"Ctrl+Alt+2" = "workspace-switch 2"
+"Ctrl+Alt+3" = "workspace-switch 3"
+"Ctrl+Alt+4" = "workspace-switch 4"
+"Ctrl+Alt+5" = "workspace-switch 5"
+"Ctrl+Alt+6" = "workspace-switch 6"
 # niri: Mod+WheelScrollDown/Up cooldown-ms=150 { focus-workspace-down/up; }
 "Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
 "Mod+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
