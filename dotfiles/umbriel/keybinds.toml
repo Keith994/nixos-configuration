@@ -45,7 +45,7 @@
 "Mod+Shift+B" = "spawn footclient --app-id btop_terminal -- lazydocker"
 # niri: center-column。脚本按当前工作区布局二选一：scrolling → column-center（把焦点列滚到视口中央），
 # 其它布局 → window-center（居中浮动窗口），见 scripts/center.sh
-"Mod+C" = { action = "spawn ~/.config/umbriel/scripts/center.sh", repeat = false }
+# "Mod+C" = { action = "spawn ~/.config/umbriel/scripts/center.sh", repeat = false }
 # niri: maximize-column
 "Mod+M" = "window-toggle-maximize"
 # niri: fullscreen-window
@@ -175,9 +175,13 @@
 # ── 切换或启动应用 ───────────────────────────────────────────────────────────
 # niri 的 switch.sh（niri msg --json windows + jq）已经移植成 umbriel IPC 版本，
 # 用法不变：先按 app_id 找已开的窗口，找不到再启第二个参数里的命令。
+"F1" = "spawn ~/.config/umbriel/scripts/switch.sh google-chrome google-chrome"
 "Mod+g" = "spawn ~/.config/umbriel/scripts/switch.sh google-chrome google-chrome"
-"Mod+9" = "spawn ~/.config/umbriel/scripts/switch.sh logseq logseq"
+"F2" = "spawn ~/.config/umbriel/scripts/switch.sh google-chrome google-chrome 'HDMI-A-1'"
+"F3" = "spawn ~/.config/umbriel/scripts/switch.sh zen-beta zen-beta"
+"F4" = "spawn ~/.config/umbriel/scripts/switch.sh DBX dbx none"
+# "Mod+9" = "spawn ~/.config/umbriel/scripts/switch.sh logseq logseq"
 # "Mod+T" = "spawn ~/.config/umbriel/scripts/switch.sh org.telegram.desktop Telegram"
 # 注意：niri 里 Mod+D 是 DBeaver，这个键位让给了上面的布局切换，DBeaver 挪到 Mod+Shift+D
-"Mod+Shift+D" = "spawn ~/.config/umbriel/scripts/switch.sh .dbx-wrapped dbx"
-"Mod+N" = "spawn ~/.config/umbriel/scripts/switch.sh Emacs 'emacsclient --alternate-editor= --create-frame'"
+"Mod+c" = "spawn ~/.config/umbriel/scripts/switch.sh 'ai.opencode.desktop' 'opencode-desktop'"
+"Mod+n" = "spawn ~/.config/umbriel/scripts/switch.sh 'md.obsidian.Obsidian' 'obsidian'"
