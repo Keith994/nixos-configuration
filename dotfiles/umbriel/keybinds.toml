@@ -183,5 +183,6 @@
 # "Mod+9" = "spawn ~/.config/umbriel/scripts/switch.sh logseq logseq"
 # "Mod+T" = "spawn ~/.config/umbriel/scripts/switch.sh org.telegram.desktop Telegram"
 # 注意：niri 里 Mod+D 是 DBeaver，这个键位让给了上面的布局切换，DBeaver 挪到 Mod+Shift+D
-"Mod+c" = "spawn ~/.config/umbriel/scripts/switch.sh 'ai.opencode.desktop' 'opencode-desktop'"
+# 固定定位 eDP-1 上 Chrome 的 DeepSeek Harness（第 3 个标签），不返回上一窗口。
+"Mod+c" = "spawn ~/.config/umbriel/scripts/switch.sh google-chrome google-chrome eDP-1 deepseek"
 "Mod+n" = "spawn ~/.config/umbriel/scripts/switch.sh 'md.obsidian.Obsidian' 'obsidian'"

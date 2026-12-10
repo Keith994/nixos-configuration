@@ -48,5 +48,6 @@
     sshpass
     ncdu
     imagemagick
+    wtype
   ];
 }
