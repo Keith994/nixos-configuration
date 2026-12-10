@@ -26,6 +26,9 @@
     ../../modules/home/ai/deepseek-harness.nix
     ../../modules/home/ai/pi.nix
     ../../modules/home/ai/billion-context.nix
+    # openwiki：生成/维护 `openwiki/` 知识 wiki 的 CLI（本机与 01-life-os 都用它）。
+    # 和 bili 一样按 npm 包钉版本，见文件头。
+    ../../modules/home/ai/openwiki.nix
     # codex：OpenAI 官方 coding agent，`codex login` 走 ChatGPT Plus 订阅额度（不占 API 计费）。
     ../../modules/home/ai/codex.nix
     # Antigravity CLI（`agy`）：Google 的 agent-first coding agent，和 IDE 是两条产品线，

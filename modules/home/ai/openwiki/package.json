@@ -1,0 +1,8 @@
+{
+  "name": "openwiki-env",
+  "private": true,
+  "version": "0.9.0",
+  "dependencies": {
+    "openwiki": "0.9.0"
+  }
+}
