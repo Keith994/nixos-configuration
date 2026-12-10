@@ -183,7 +183,7 @@ in
       # ~/.config/nixos/extra-hosts（纯求值禁止读绝对路径）。nu 只锁输入、不求值，不用加。
       nr = "sudo env ${proxyEnv} NO_PROXY=${noProxy} nixos-rebuild switch --flake ~/nix-config#nixos-adol --impure";
       nb = "sudo env ${proxyEnv} NO_PROXY=${noProxy} nixos-rebuild build --flake ~/nix-config#nixos-adol --impure";
-      nc = "nix flake check ~/nix-config --impure";
+      # nc = "nix flake check ~/nix-config --impure";
 
       # 全量更新 flake.lock。和 nr/nb 不同，它**不用 sudo**：只写 flake.lock、抓输入，不碰 store。
       # 不带参数时更新全部输入 —— 这正是 AGENTS.md 第 17 节说的会让 nixpkgs-unstable pin 移动的
