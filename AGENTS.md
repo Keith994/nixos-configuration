@@ -230,8 +230,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 
 `modules/home/ai/deepseek-harness.nix` 用 `writeShellApplication` 包装 `dsh`：
 
-- 版本 **pin** 在 `@deepseek-ai/dsh@0.2.2-rc.1`（`npx --package=...`；这是 npm 的 `next` 标签，
-  `latest` 仍停在 `0.2.1-rc.5`，`alpha` 是另一条更新的线）。升级 = 改这一行 + rebuild + **跟着升插件**（见下面陷阱 2）；
+- 版本 **pin** 在 `@deepseek-ai/dsh@0.2.2-rc.5`（`npx --package=...`；`next` 与 `latest` 现在都指
+  0.2.2-rc.5，`alpha` 是另一条更新的线）。升级 = 改这一行 + rebuild + **跟着升插件**（见下面陷阱 2）；
 - runner 用 `node --expose-internals` 启动由 `$(command -v dsh)` 解析出的真实入口；
 - 设置 `DSH_HOME = ${xdg.dataHome}/deepseek-harness`；
 - **node 由 fnm 提供，wrapper 不自己装 node**：`runtimeInputs` 里只有 `fnm`、`coreutils`、`pnpmOnly`、
@@ -274,19 +274,21 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
    ```
 
    09-30 那次 `0.1.5-rc.1 → 0.2.0-rc.2` 的 bump 就是这样把 09-15 装的一批插件全废掉的（它们 peer 指
-   `^0.1.5-rc.1`）。升/降 runtime 之后要跟着升插件。与 `0.2.2-rc.1` 对齐的一组（2026-11 查证）：
+   `^0.1.5-rc.1`）。升/降 runtime 之后要跟着升插件。与 `0.2.2-rc.5` 对齐的一组（2026-12-10 查证，
+   即 web profile 当前 `package.json` 里的版本）：
 
    ```bash
    dsh plugin --profile web add \
-     dsh-better-sidebar@0.30.0 dsh-context@0.81.2 dsh-cost-meter@1.9.57 \
-     dsh-dream-skin@11.4.1 dshmarket@1.73.11 @furongjun1999/dsh-memory@0.9.22 \
-     @linxin666/dsh-client-ui-skill-explorer@0.4.15 @liustack/modlens@3.27.2
-   # dsh-codex-connect 目前没有兼容 0.2.2-rc.1 的版本（见下），要留它只能：
-   #   dsh plugin --profile web add dsh-codex-connect@0.2.0-alpha.12
-   #   再在 compatibility.json 写 {"dsh-codex-connect@0.2.0-alpha.12": ["0.2.2-rc.1"]}
+     dsh-better-sidebar@0.33.0 @furongjun1999/dsh-memory@0.12.0 dsh-context@0.92.0 \
+     dsh-dream-skin@11.29.0 dsh-rewind-plugin@0.26.0 dshmarket@1.87.1 \
+     @linxin666/dsh-client-ui-skill-explorer@0.4.21 dsh-cost-meter@1.9.107
+   # skill-explorer 0.4.22+ 的 peer 要求 dsh >= 0.2.3-alpha.4，0.2.2-rc.5 上最高只能用 0.4.21；
+   # dsh-codex-connect 仍没有兼容 0.2.2-rc.5 的版本（peer 是逐版本白名单，见下）。
    # dsh-superpowers 走 git（github:icanfinish11/dsh_superpowers）、无 peer 约束，
-   # 不参与版本对齐；要刷新上游 skills 才需要重新 add 一次。
+   # 不参与版本对齐；要刷新上游 skills 才需要重新 add 一次（当前锁的提交 04265fc 已是最新）。
    ```
+
+   （下面几条 `0.2.2-rc.1` 时代的兼容性分析仍是当时的记录，判断方法不变，具体版本号以本条为准。）
 
    **别照抄上面的版本号，也别直接写 `@latest`** —— 每次升 runtime 都要重新查证。判断依据是插件自己的
    `peerDependencies`，而不是它的版本号或发布时间：
