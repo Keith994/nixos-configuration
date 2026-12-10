@@ -37,19 +37,9 @@
     # 官方缓存，但 nixConfig **只在直接操作那个 flake 时生效**，作为本仓库的 input 时不会自动
     # 带上 —— 所以必须在这儿自己配一份。少了它，Clang+ThinLTO 的内核要在笔记本上本地编，很久。
     #
-    # 这里用的是上游 README 列出的**备用镜像** cache.xinux.uz，而不是作者自己的
-    # attic.xuyh0120.win —— 这一条差别是决定性的。本机实测：attic 只有走外部代理的 10800 才连得上、
-    # **直连不通**，而 cache.xinux.uz / cache.nixos.org / noctalia.cachix.org 都**直连可达**。
-    # 为什么这很关键：modules/home/shell.nix 里 nr/nb/nu/nup 的代理**只作用于客户端**（flake 输入
-    # 抓取），而**下载 store 路径的是 nix-daemon**，它由 systemd 拉起、不继承任何 shell 变量
-    # （DefaultEnvironment 为空、单元 Environment= 无 proxy、机器上没有 TUN）。挂 attic 就等于
-    # 每次内核升级都要 root + 代理手工 `nix copy` 预取，漏了就退化成几小时本地编译；挂一个直连
-    # 可达的镜像，daemon 自己就能下，没有任何手工步骤。
-    #
-    # 代价是信任方多一个：镜像的 narinfo 是**重新签名**的（整个文件只有 cache.xinux.uz 一条 Sig），
-    # 所以信的是镜像维护者而不是上游 CI 作者；上游 README 也明确声明不保证这个缓存的安全与可用性。
-    # 想换回作者自己的 attic（只信一把 key），得先让 daemon 够得到它：开 TUN，或给 daemon 配代理
-    # （记得把 cache.nixos.org / cachix 放进 no_proxy，否则代理没起时连它们一起断）。
+    # CachyOS 内核使用上游当前文档列出的官方缓存 cache.lantian.pub/lantian；备用镜像
+    # cache.xinux.uz 已不可用。
+    # 注意 daemon 发起下载时 Clash Party 必须正在运行；未命中官方缓存的 modules-shrunk 仍会本地生成。
     #
     # 附带一条免得白折腾：`modules-shrunk` 那个 output **任何公共缓存里都不会有** —— 它依赖本机的
     # rootModules，逐机不同。但它只是纯 shell 后处理（modules-closure.sh：按 rootModules 挑模块 +
@@ -58,12 +48,12 @@
     # 而且上游 flake 的 nixConfig 只在直接操作那个 flake 时生效，作为 input 时必须在这儿配一份。
     extra-substituters = [
       "https://noctalia.cachix.org"
-      "https://cache.xinux.uz"
+      "https://cache.lantian.pub/lantian"
       "https://ghostty.cachix.org"
     ];
     extra-trusted-public-keys = [
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-      "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
+      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       "ghostty.cachix.org-1:QB389yTa6gTyneehvqG58y0WnHjQOqgnA+wBnpWWxns="
     ];
   };
