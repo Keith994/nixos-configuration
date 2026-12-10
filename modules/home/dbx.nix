@@ -10,17 +10,17 @@ let
   # 都有现成的 `DBX_<ver>_amd64.deb`，里面就 6 个文件（`usr/bin/dbx` + .desktop +
   # 三个 png），解一层就能用 —— 和 sqlkit.nix / dbeaver-ee.nix 一个套路。
   #
-  # 版本 v0.6.62（2026-10-30 的 latest，和上游 flake 里写的 version 一致）。
+  # 版本 v0.6.79（2026-12-09 的 latest）。
   # hash 是把这个 deb 下载下来算的（GitHub Releases 只给 exe/zip 的 .sig / .sha256，
   # Linux 那三个没有官方校验和），所以以这里的 sha256 pin 为准；升版本改 url + hash 即可。
   dbx-deb = pkgs.fetchurl {
-    url = "https://github.com/t8y2/dbx/releases/download/v0.6.77/DBX_0.6.77_amd64.deb";
-    hash = "sha256:70bd09b19c820f5a7fb77a9bf4ee36ce18224bbfd5f29749e4d23e29daa337fd";
+    url = "https://github.com/t8y2/dbx/releases/download/v0.6.79/DBX_0.6.79_amd64.deb";
+    hash = "sha256:db3526abf1357355a2b323c31c9e5b0cf796d67919c9a62080ee106014ad9cb7";
   };
 
   dbx = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "dbx";
-    version = "0.6.77";
+    version = "0.6.79";
 
     src = dbx-deb;
 
@@ -137,7 +137,10 @@ in
   # 只装桌面端。另外两样上游是**单独分发**的，这里刻意不装：
   #   - MCP server：官方 install-mcp 脚本解一只原生二进制到 ~/.dbx/bin/dbx-mcp
   #     （不进 store，PATH 由 shell.nix 的 sessionPath 提供；pi 侧配在
-  #     ~/.pi/agent/mcp.json）。别再按旧的 npx @dbx-app/mcp-server 写配置
+  #     ~/.pi/agent/mcp.json）。别再按旧的 npx @dbx-app/mcp-server 写配置。
+  #     版本线与桌面端独立，当前 0.4.151；升级 = 从 packages-v<ver> release 下
+  #     dbx-mcp-linux-x64-gnu.tar.gz、按同 release 的 SHA256SUMS 校验后替换
+  #     ~/.dbx/bin/dbx-mcp，并更新同目录的 .dbx-mcp-version。
   #   - CLI：`npm i -g @dbx-app/cli`（走第 27 条那个用户级 prefix）
   # 内置自动更新在 store 里写不进去，升级靠改上面的 version/hash 再 nr。
   home.packages = [ dbx ];
