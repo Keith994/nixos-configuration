@@ -44,6 +44,8 @@ in
 {
   home.packages = with pkgs; [
     go
+    # Mason 的 Go 二进制可能引用已被 GC 的 Nix 动态链接器；由 Nix 管理闭包。
+    gopls
 
     # rust 走 rustup（toolchain 落在 ~/.rustup、shim 在 ~/.cargo/bin），**不装** rustc/cargo。
     # 两个原因：

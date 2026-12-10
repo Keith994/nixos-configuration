@@ -216,12 +216,21 @@ return {
       -- mason-lspconfig **v2**（lazy-lock 里的 77e06f7）删掉了 v1 的 handlers 选项：
       -- 它的 setup() 只认 ensure_installed 和 automatic_enable，压根不读 handlers。
       -- 所以这里以前传的那个 handler 函数从来没被调用过一次，连带 opts.servers 里
-      -- 各 lang 文件写的 per-server 设置至今也是死的（gopls.lua 甚至没有任何
-      -- vim.lsp.enable，等于 gopls 一直没起来）。
+      -- 各 lang 文件写的 per-server 设置不会自动生效。
       -- v2 的等价写法是 vim.lsp.config(name, server) + vim.lsp.enable(name)：
       -- lang/{rust,nix,nushell}.lua 已经自己调 enable 了。要不要把那批 servers 设置
-      -- 接回来是**另一件事**（会同时改变 gopls / lua_ls / basedpyright / ruff /
+      -- 接回来是**另一件事**（会同时改变 lua_ls / basedpyright / ruff /
       -- jsonls / nil_ls 的行为），别混进修 jdtls 的这次改动里。
+      -- 只接回 gopls 的配置；优先使用 Home Manager 管理的版本，避免 Mason
+      -- 二进制引用的 Nix 动态链接器被 GC 后无法启动。
+      local gopls = vim.deepcopy(opts.servers.gopls or {})
+      local nix_gopls = "/etc/profiles/per-user/" .. vim.env.USER .. "/bin/gopls"
+      if vim.fn.executable(nix_gopls) == 1 then
+        gopls.cmd = { nix_gopls }
+      end
+      vim.lsp.config("gopls", gopls)
+      vim.lsp.enable("gopls")
+
       require("mason-lspconfig").setup({
         -- 刻意留空：mason-lspconfig 的 ensure_installed 要的是 **lspconfig server 名**，
         -- 而 opts.ensure_installed 里是 **mason 包名**（lang/json.lua 那种两套都写的更混），
