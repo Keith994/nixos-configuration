@@ -157,6 +157,25 @@ in
         fi
       }
 
+      # ── dsh 的代理 ───────────────────────────────────────────────
+      # dsh 只在**启动时**读一次 http_proxy / https_proxy / all_proxy（连同大写），
+      # 之后模型请求、web_search / web_fetch、MCP HTTP，以及它自己 bash 工具里起的
+      # git / npm 都继承这份环境；它不读系统代理。所以和 pi 一样按 10800 是否在监听
+      # 决定包不包，代理没开时直接连（DeepSeek 官方 API 直连可用）。
+      # 常驻的 `dsh web` 走的是 systemd user 服务（modules/home/ai/deepseek-harness.nix），
+      # 由那边自己的 wrapper 做同样的探测，不受这个函数影响。
+      dsh() {
+        if zmodload zsh/net/tcp 2>/dev/null && ztcp 127.0.0.1 10800 2>/dev/null; then
+          ztcp -c $REPLY
+          env http_proxy=${proxy} https_proxy=${proxy} all_proxy=${proxy} \
+            HTTP_PROXY=${proxy} HTTPS_PROXY=${proxy} ALL_PROXY=${proxy} \
+            NO_PROXY=${noProxy} no_proxy=${noProxy} \
+            dsh "$@"
+        else
+          command dsh "$@"
+        fi
+      }
+
       source ~/.ai-api.zsh
     '';
 

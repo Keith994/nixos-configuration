@@ -115,7 +115,7 @@ nixfmt <file.nix>
 
 | 文件 | 作用 |
 | --- | --- |
-| `shell.nix` | zsh：fzf-tab、自动建议、语法高亮、history、别名 `nr/nb/nc/nu/nup/nixcfg`（`nr`/`nb`/`nu`/`nup` 包了代理，`nc` 刻意没包）；末尾 `source ~/.ai-api.zsh`（仓库外密钥）；`home.sessionPath` 前插 `~/.local/share/npm-global/bin`（qmd，见第 27 条） |
+| `shell.nix` | zsh：fzf-tab、自动建议、语法高亮、history、别名 `nr/nb/nc/nu/nup/nixcfg`（`nr`/`nb`/`nu`/`nup` 包了代理，`nc` 刻意没包）；`pi` / `opencode` / `dsh` 三个 zsh 函数按 10800 是否在监听给它们注入代理环境（其他进程不受影响）；末尾 `source ~/.ai-api.zsh`（仓库外密钥）；`home.sessionPath` 前插 `~/.local/share/npm-global/bin`（qmd，见第 27 条） |
 | `cli.nix` | fzf、zoxide、eza、bat、direnv(+nix-direnv)，以及 ripgrep/fd/jq/htop/btop 等 |
 | `open.nix` | 终端的 `open`（`writeShellApplication`）：按 MIME 挑程序 —— 目录→yazi、URL→xdg-open、`text/*` 与源码→nvim(前台)、图片→imv、音视频→mpv、PDF→zathura/mupdf/okular、Office→libreoffice，其余兜底 xdg-open。**程序一律按 PATH 探测、不写进 `runtimeInputs`**（nvim/mpv/imv/yazi 由别的模块装，重复声明会多拉闭包，且 mpv 会绕开 `media.nix` 那个挂了 mpris 的 override）。不直接 alias 到 `xdg-open` 的原因：`~/.config/mimeapps.list` 是仓库外手工文件，里面只有 `image/*`→imv 和 http(s)→Chrome，`text/plain` / Office / pdf 都没默认项（见第 8 节第 10 条） |
 | `git.nix` | `programs.git`：main 分支、fetch.prune、editor=nvim、ignore 规则；身份信息从 `~/.config/git/local.conf` include。外加 `programs.gh`（GitHub CLI）：`gitCredentialHelper` 让 https 远程 push/pull 复用 gh 的 token；`package` 换成 `writeShellApplication` wrapper —— **10800 在监听时**才注入 `HTTPS_PROXY`/`HTTP_PROXY`（gh 是 Go 程序，不读 git 的 `http.proxy`，直连时也能用），否则直连。HM 会**无条件**生成 store 版的 `~/.config/gh/config.yml`（`gh config set` 因此报 read-only），这里用 `xdg.configFile."gh/config.yml".enable = mkForce false` 把管理整个关掉 —— gh 自己写 `~/.config/gh/{config,hosts}.yml`，**都不入库**（aliases 会带私有仓库名、hosts 是明文 token） |
@@ -245,6 +245,19 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 - `pnpmOnly` 是用 `symlinkJoin` 去掉 `pkgs.pnpm` 自带可执行文件（`node`/`npx`/`corepack`）、只留
   `bin/pnpm`、`bin/pnpx` 的包装，避免它按 PATH 顺序遮蔽 fnm 给出的 node（pnpm 在 dsh 进程里跑）——
   **不要**图省事直接写 `pnpm`。
+- **`dsh web` 常驻走 systemd user 服务，不是前台手动起**：DSH 本身没有 daemon / service 模式，
+  `systemd.user.services.dsh-web` 跑 `dsh-web` wrapper（`dsh web --no-open --port 3080`），
+  `Restart = on-failure`、挂 `graphical-session.target`（机器开了 linger，挂 `default.target` 会在
+  登录前启动、那时代理还没起来；niri / umbriel 两个会话都会拉起这个 target）。wrapper 在启动前最多等
+  60s 让 `127.0.0.1:10800` 进入监听，再决定是否注入代理环境（等不到就直连）。启动 URL 带
+  **每个进程一次性** token，用 `dsh-web-url` 从 `journalctl --user -u dsh-web.service` 取最新
+  一条并 `xdg-open`（加 `--print` 只打印）。手动再起一个 `dsh web` 会端口冲突，先
+  `systemctl --user stop dsh-web`；换进程后旧页面里的 cookie 失效，要重新用 `dsh-web-url` 打开。
+- **代理只在启动时读一次**：交互式 zsh 的 `dsh()` 函数（`modules/home/shell.nix`，与 `pi()` /
+  `opencode()` 同一套探测）在 10800 监听时注入 `http_proxy/https_proxy/all_proxy` 加大写变量和
+  `NO_PROXY`，否则直连；服务侧由 `dsh-web` wrapper 自己做同样的探测。DSH 不读系统代理，改端口或
+  开关代理后要新开一个 `dsh` / 重启 `dsh-web` 才生效（模型请求、`web_search`/`web_fetch`、MCP
+  HTTP 以及它 bash 工具里起的程序都继承这份环境）。
 
 ### 两个版本陷阱（都踩过，别重复）
 

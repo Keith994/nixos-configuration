@@ -74,13 +74,94 @@ let
         -- ${dshRunner} "$@"
     '';
   };
+
+  # `dsh web` 没有内置 daemon / service 模式，用 systemd user 服务常驻。登录时
+  # Clash Party 通常还没起来，所以先最多等 60s 让 mixed-port 10800 进入监听，再
+  # 决定是否注入代理环境；等不到就直连启动（DeepSeek 官方 API 直连可用，只有
+  # web_fetch / web_search 这类需要过墙的请求会失败）。
+  #
+  # --no-open：服务在登录早期由 systemd 拉起，没有可靠的合成器/浏览器环境；
+  # 启动 URL 带一次性 token，从 journal 取（见下面的 dsh-web-url）。
+  dshWeb = pkgs.writeShellApplication {
+    name = "dsh-web";
+    runtimeInputs = [ pkgs.coreutils pkgs.netcat ];
+    text = ''
+      proxy="http://127.0.0.1:10800"
+      no_proxy="localhost,127.0.0.1,::1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12"
+
+      for ((i = 0; i < 60; i++)); do
+        if nc -z 127.0.0.1 10800 2>/dev/null; then
+          export http_proxy="$proxy" https_proxy="$proxy" all_proxy="$proxy"
+          export HTTP_PROXY="$proxy" HTTPS_PROXY="$proxy" ALL_PROXY="$proxy"
+          export NO_PROXY="$no_proxy" no_proxy="$no_proxy"
+          break
+        fi
+        sleep 1
+      done
+
+      exec ${dsh}/bin/dsh web --no-open --port 3080
+    '';
+  };
+
+  # 每次重启 `dsh web` 都会换一个 launch token，所以从 journal 里取最新一条启动
+  # URL。默认交给 xdg-open，`--print` 只打印（方便复制到别的设备/浏览器）。
+  dshWebUrl = pkgs.writeShellApplication {
+    name = "dsh-web-url";
+    runtimeInputs = with pkgs; [
+      systemd
+      gnugrep
+      gnused
+      xdg-utils
+    ];
+    text = ''
+      url="$(journalctl --user -u dsh-web.service -o cat --no-pager 2>/dev/null \
+        | grep -o 'dsh web: http[^ ]*' \
+        | tail -n 1 \
+        | sed 's/^dsh web: //')"
+
+      if [ -z "$url" ]; then
+        echo "dsh-web-url: journal 里没有 dsh-web.service 的启动 URL（服务还没跑过？）" >&2
+        echo "  查看状态：systemctl --user status dsh-web.service" >&2
+        exit 1
+      fi
+
+      if [ "''${1:-}" = "--print" ]; then
+        printf '%s\n' "$url"
+      else
+        exec xdg-open "$url"
+      fi
+    '';
+  };
 in
 {
   home.packages = [
     dsh
+    dshWebUrl
   ];
 
   home.sessionVariables = {
     DSH_HOME = "${config.xdg.dataHome}/deepseek-harness";
+  };
+
+  # 常驻 Web UI。挂 graphical-session.target 而不是 default.target：这台机器开了
+  # linger（user manager 随开机启动），挂 default.target 会在登录前就起来 —— 那时
+  # Clash Party 还没被 niri / umbriel 拉起来，代理探测必然落空，进程只能直连到最后。
+  # 两个会话都会拉起 graphical-session.target，随会话停止也一起收掉。
+  # 端口被手动实例占用时 systemd 会按默认 StartLimit 重试几次后放弃，不会无限刷。
+  systemd.user.services.dsh-web = {
+    Unit = {
+      Description = "DeepSeek Harness Web UI";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${dshWeb}/bin/dsh-web";
+      Environment = [
+        "DSH_HOME=${config.xdg.dataHome}/deepseek-harness"
+      ];
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
   };
 }
