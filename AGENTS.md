@@ -349,6 +349,33 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 里自己 insert 一行。`patchReload: live` 只热加载用户层 patch 文件，**改了 bundles 必须重启对应 profile
 的进程**（如 `dsh web`）才生效。
 
+### 多智能体默认值（web profile，2026-12-10 起）
+
+写在 `$DSH_HOME/profiles/web/cordis.patch.yml`（仓库外，`git status` 看不到），三个 id-targeted 覆盖：
+
+| 行 | 配置 | 作用 |
+| --- | --- | --- |
+| `agent-team` | `maxTasks: 256` + `defaultEnabled: true` | 新建**根**会话自动把 `team/mode` 存成开启：多出 `team_task_*` 四个共享任务板工具 + 团队分工系统提示。`team/mode` 已保存的会话以保存值为准（GUI 模型/推理菜单里「启用智能体团队协作」开关；手动关一次就是关）。子 agent 跟随根会话 |
+| `subagent-spawn-in-process` | `providerName: spawn` + `agentRouteDefaults: {provider: openrouter, model: deepseek/deepseek-v4.1-flash-1017}` | 每个 `subagent` 子 agent 的静态路由基线。**为什么不用 `tool-subagent` 的 `agentOptions`**：后者优先级低于 GUI「子 agent 模型选择」授权的路由，一旦在 GUI 里启用授权就被它盖掉；`agentRouteDefaults` 先于工具参数、只被显式 `provider`/`model` 覆盖 |
+| `agent-default-model` | `openrouter / deepseek/deepseek-v4.1-flash-1017` | 新会话（主会话）的默认模型，之前就在 |
+
+取舍要点（都是实测/读源码得出的，别自己重推）：
+
+- **fork 子 agent 拿不到这个默认值**：`subagent-fork-in-process` 刻意不暴露模型选择，继承父会话路由
+  （为了和父共用 KV 前缀缓存）。要「所有子 agent 都换便宜模型」只能不用 `subagent_fork`。
+- **团队协作没有「自动拉起子 agent」的机制**：`defaultEnabled` 只是把开关默认打开，子 agent 仍然要主模型
+  自己调 `subagent`。想让主模型每轮都偏好派活，得靠提示词（下面「一个更彻底的做法」）。
+- 上下游深度/并发是**运行态设置**：GUI → Plugins → Subagent → Limits（`Maximum recursion depth` 默认 1、
+  `Subagent parallelism limit` 默认 8；后者是每个主 agent 下所有层级的子 agent 总数）。写在
+  `$DSH_HOME/storages/` 里，不是这份 patch。
+- 改完 **`systemctl --user restart dsh-web`**（或者 `dsh`）才生效；根的团队模式只对**之后新建**的会话生效。
+
+一个更彻底的做法（本次**没做**）：上游没有「主模型自动拆分任务」的配置项，唯一的注入口是
+`dsh-system-prompt` 的 `personaSuffix`（全局，所有 agent 都带这一类后缀）——但子 agent **同样**带这段
+提示，不加「你是 lead/teammate」的区别它们会互相递归派活。要做的话得同时：① 用 preset 覆盖
+（`- id: preset-standard` + 整段 `config.plugins` 重述）把派活规范放进 `dsh-agent-instructions` 读的
+`AGENTS.md`；② 在 fork/spawn 场景里给子 agent 一个不同的 persona 排除这条。成本高，先不做。
+
 ## 8. 已知问题 / 陷阱
 
 1. 仓库外的本地/密钥文件绝不入库：`~/.ai-api.zsh`（`shell.nix` source）、`~/.config/git/local.conf`（身份）、
