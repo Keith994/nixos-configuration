@@ -110,6 +110,7 @@ out-of-store 软链，见第 5 节），不用 rebuild、也不用重开会话�
 | `preset-window-heights { 0.333/0.5/1.0 }` | 无 | `extent_presets` 宽/高**共用**一个列表，没法单独给高度预设 |
 | `switch-preset-column-width` | `window-cycle-primary-extent` | 等价（都走 `extent_presets`，现在是 0.5/1.0） |
 | `accel-speed 0.2` | `input.touchpad.sensitivity = 0.2` | 近似映射，手感自己再调 |
+| `focus-follows-mouse max-scroll-amount="95%"`（niri 里注释掉，umbriel 这边**开启**） | `input.focus.follows_mouse = "sloppy"` + `follows_mouse_max_scroll = 0.95` | 语义对得上：`sloppy` = 移进另一个窗口才切焦点，键位/新窗口给的焦点在指针再动前保留；`always` 会在窗内每次移动都重新取焦点，不是"跟随"。别和反向的 `input.cursor.follows_focus`（键盘切窗口时把光标 warp 过去）混为一谈 |
 | `scroll-method "two-finger"` | 无 | 用 libinput 默认值 |
 | `warp-mouse-to-focus` | `input.cursor.follows_focus = true` | umbriel 在跨输出移动/激活时也会 warp，范围略大 |
 | `clipboard { disable-primary; }` | `input.middle_click_paste = false` | 只关"中键粘贴"，不等于整个禁用 primary selection |

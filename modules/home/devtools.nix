@@ -10,6 +10,14 @@ let
   # 那样改成 jdk17 时列表里仍然静默装 jdk21。
   javaJdk = pkgs.jdk21;
 
+  # 跑 jdtls **本体**的 JVM，与上面 javaJdk 分开：jdt-language-server 1.63.0 在
+  # nixpkgs 里写死用 jdk25 启动，它的 OSGi bundle（org.eclipse.core.resources /
+  # core.filesystem 等）也声明了 osgi.ee=JavaSE-25。用 jdk21 启动会直接死在
+  # "Could not resolve module ... osgi.ee=JavaSE version 25"，
+  # "Application org.eclipse.jdt.ls.core.id1 could not be found"。
+  # 项目编译目标仍然看 $JAVA_HOME（= javaJdk，jdk21），互不影响。
+  jdtlsJdk = pkgs.jdk25;
+
   # jdtls（Eclipse JDT Language Server）走 nixpkgs 而不是 nvim 的 mason.nvim。
   # 决定性的理由**不是速度**，是"这次下载能不能活下来"：
   #   - mason 的 jdtls 从 download.eclipse.org 拉 51MB，本机实测约 17KB/s，要下将近一小时；
@@ -89,7 +97,8 @@ in
     # `buildEnv { paths = cfg.packages; }`，没传 ignoreCollisions（默认 false），
     # 同时放 jdk17 + jdk21 会在 bin/java 上撞车、构建直接失败。
     # 真要多个版本并存，走 direnv + 项目内 devShell（cli.nix 已经装了 direnv/nix-direnv），
-    # 别往这里堆。
+    # 别往这里堆。jdk25 同理**不**放这里 —— 它已经由 jdtls 的传递依赖带进存储，
+    # 这里只通过 JDTLS_JAVA_HOME 引用其 home 路径（见下面 jdtlsJdk）。
     # gradle 顶层默认是 gradle_8（8.14.4）；要 7/9 写 gradle_7 / gradle_9。
     javaJdk
     maven
@@ -137,11 +146,11 @@ in
 
   # 给 nvim 的 lang/java.lua 用来启动 jdtls / spring-boot LS **本体**。
   # 必须和项目 $JAVA_HOME 分开：项目 devShell（比如 scet-iot 的 flake）会把
-  # PATH 和 JAVA_HOME 换成 jdk8，但 jdtls 1.58 自己只能跑在 17/21 上 ——
+  # PATH 和 JAVA_HOME 换成 jdk8，而 jdtls 1.63.0 需要 jdk25（见上面 jdtlsJdk）；
   # 用 jdk8 启动会报 "Unrecognized option: --add-modules=ALL-SYSTEM" 直接退出。
-  # 固定指向全局 javaJdk（当前 jdk21）；项目编译目标仍由 java.configuration.runtimes
+  # 固定指向 jdtlsJdk（jdk25）；项目编译目标仍由 java.configuration.runtimes
   # 跟着 $JAVA_HOME 走，两者互不影响。
-  home.sessionVariables.JDTLS_JAVA_HOME = "${javaJdk.home}";
+  home.sessionVariables.JDTLS_JAVA_HOME = "${jdtlsJdk.home}";
 
   # 给 nvim 的 lang/java.lua 用来定位 jdtls 本体（它按 $JDTLS_HOME → $MASON/share/jdtls
   # 的顺序探测）。和 JAVA_HOME 同理走 sessionVariables，从 niri / foot 起的 nvim 才拿得到。

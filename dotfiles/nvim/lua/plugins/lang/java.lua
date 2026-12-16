@@ -45,14 +45,80 @@ local function java_home_major(home)
   return feature and tonumber(feature) or nil
 end
 
--- 给 jdtls / spring-boot LS **本体**挑 JVM，和项目运行时（$JAVA_HOME）解耦。
--- 项目里的 direnv + devShell 会把 PATH 上的 java 换成 jdk8（scet-iot 就是），
--- 但 jdtls 1.58 和这些 LS 自己必须跑在 17/21 上。用 jdk8 启动会直接死在
---   "Unrecognized option: --add-modules=ALL-SYSTEM"        （jdtls）
---   "Unrecognized VM option 'UseZGC'"                       （spring-boot.nvim）
--- 项目编译用哪个 JDK 由下面 java_runtimes() 的 java.configuration.runtimes 决定，
--- 和这里启动 LS 的 JVM 是两回事。
--- 优先级：$JDTLS_JAVA_HOME（devtools.nix 设成全局 jdk21）→ home-manager profile
+-- 读一个 jdtls.py，若它把配套 JDK 硬编码在 java_executable 里就返回那个 JDK home。
+local function read_jdtls_bundled_java(py_path)
+  local f = io.open(py_path, "r")
+  if not f then
+    return nil
+  end
+  local content = f:read("*a")
+  f:close()
+  -- 只能匹配带 / 的绝对路径：jdtls.py 第 26 行还有一处兜底的
+  -- `java_executable = 'java'`（不带 /），先匹配到它就会误判成找不到配套 JDK。
+  local java = content and content:match("java_executable%s*=%s*'([^']*/[^']+)'")
+  if not java then
+    return nil
+  end
+  -- nixpkgs 的 openjdk 包顶层还有一层布局：<pkg>/bin 是 lib/openjdk/bin 的软链，
+  -- release 在 <pkg>/lib/openjdk/release，不是 <pkg>/release。所以对 java 做 realpath
+  -- 再取两层 dirname（同下面 jdtls_java_home 里处理 profile 根的办法）。
+  local real = (vim.uv.fs_realpath and vim.uv.fs_realpath(java)) or java
+  local home = vim.fn.fnamemodify(vim.fn.fnamemodify(real, ":h"), ":h")
+  if vim.uv.fs_stat(home .. "/release") and vim.uv.fs_stat(home .. "/bin/java") then
+    return home
+  end
+  return nil
+end
+
+-- 从 nixpkgs 的 jdtls 包装脚本反查与它配套的 JDK：
+-- jdt-language-server 的 postPatch 会把配套 JDK 硬编码进 bin/jdtls.py 的
+--   java_executable = '/nix/store/...-openjdk-25.../bin/java'
+-- （1.63.0 起 bundle 要求 JavaSE-25）。这条路径不依赖环境变量，
+-- 旧 shell / 长驻进程（如 herdr server）里残留的 $JDTLS_JAVA_HOME（jdk21）不会影响它。
+-- 注意不能只看 exepath("jdtls")：mason 的 setup() 会把 ~/.local/share/nvim/mason/bin
+-- 前置到 PATH，之后 exepath 命中的是 mason 的 jdtls（其脚本不硬编码 JDK）。
+-- 所以先看 $JDTLS_HOME 和 profile 里的 nixpkgs 路径，exepath 只作最后一档。
+local function jdtls_bundled_java_home()
+  local candidates = {}
+  local function add(path)
+    if path and path ~= "" then
+      candidates[#candidates + 1] = path
+    end
+  end
+  -- $JDTLS_HOME = <pkg>/share/java/jdtls → <pkg>/bin/jdtls.py
+  if vim.env.JDTLS_HOME and vim.env.JDTLS_HOME ~= "" then
+    add(vim.env.JDTLS_HOME .. "/../../../bin/jdtls.py")
+  end
+  local exes = {}
+  local user = vim.env.USER or vim.env.LOGNAME
+  if user and user ~= "" then
+    exes[#exes + 1] = "/etc/profiles/per-user/" .. user .. "/bin/jdtls"
+  end
+  if vim.env.HOME and vim.env.HOME ~= "" then
+    exes[#exes + 1] = vim.env.HOME .. "/.nix-profile/bin/jdtls"
+  end
+  exes[#exes + 1] = vim.fn.exepath("jdtls")
+  for _, exe in ipairs(exes) do
+    if exe ~= "" and vim.uv.fs_stat(exe) then
+      local real = (vim.uv.fs_realpath and vim.uv.fs_realpath(exe)) or exe
+      local dir = vim.fn.fnamemodify(real, ":h")
+      -- nixpkgs：<pkg>/bin/jdtls，jdtls.py 同目录；
+      -- mason：<mason>/packages/jdtls/jdtls 软链目标，脚本在 packages/jdtls/bin/jdtls.py。
+      add(dir .. "/jdtls.py")
+      add(dir .. "/bin/jdtls.py")
+    end
+  end
+  for _, py in ipairs(candidates) do
+    local home = read_jdtls_bundled_java(py)
+    if home then
+      return home
+    end
+  end
+  return nil
+end
+
+-- 优先级：jdtls 自带的配套 JDK（nixpkgs 包装脚本里的 java_executable）
+-- → $JDTLS_JAVA_HOME（devtools.nix）→ home-manager profile
 -- → PATH 上那个（可能已被 devShell 换成老版本，只作兜底）。
 local function jdtls_java_home()
   local candidates = {}
@@ -61,6 +127,7 @@ local function jdtls_java_home()
       candidates[#candidates + 1] = root
     end
   end
+  add(jdtls_bundled_java_home())
   add(vim.env.JDTLS_JAVA_HOME)
   if vim.env.HOME and vim.env.HOME ~= "" then
     add(vim.env.HOME .. "/.nix-profile")

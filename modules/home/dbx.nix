@@ -14,13 +14,13 @@ let
   # hash 是把这个 deb 下载下来算的（GitHub Releases 只给 exe/zip 的 .sig / .sha256，
   # Linux 那三个没有官方校验和），所以以这里的 sha256 pin 为准；升版本改 url + hash 即可。
   dbx-deb = pkgs.fetchurl {
-    url = "https://github.com/t8y2/dbx/releases/download/v0.6.79/DBX_0.6.79_amd64.deb";
-    hash = "sha256:db3526abf1357355a2b323c31c9e5b0cf796d67919c9a62080ee106014ad9cb7";
+    url = "https://github.com/t8y2/dbx/releases/download/v0.6.81/DBX_0.6.81_amd64.deb";
+    hash = "sha256:597b28d3b4fbc8f923cead1251d8e5d295ce2633046b9bb38eac0ea3740f479b";
   };
 
   dbx = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "dbx";
-    version = "0.6.79";
+    version = "0.6.81";
 
     src = dbx-deb;
 
