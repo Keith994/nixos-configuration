@@ -86,33 +86,30 @@
 
 # ── 工作区切换 ───────────────────────────────────────────────────────────────
 # niri: focus-workspace 1..5（绑定的是索引/位置，不是名字）
-"Mod+1" = "workspace-switch 1"
-"Mod+2" = "workspace-switch 2"
-"Mod+3" = "workspace-switch 3"
-"Mod+4" = "workspace-switch 4"
-"Mod+5" = "workspace-switch 5"
-"Mod+6" = "workspace-switch 6"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+6" = "workspace-switch --index 6"
 
-"Ctrl+Alt+1" = "workspace-switch 1"
-"Ctrl+Alt+2" = "workspace-switch 2"
-"Ctrl+Alt+3" = "workspace-switch 3"
-"Ctrl+Alt+4" = "workspace-switch 4"
-"Ctrl+Alt+5" = "workspace-switch 5"
-"Ctrl+Alt+6" = "workspace-switch 6"
+"Ctrl+Alt+1" = "workspace-switch --index 1"
+"Ctrl+Alt+2" = "workspace-switch --index 2"
+"Ctrl+Alt+3" = "workspace-switch --index 3"
+"Ctrl+Alt+4" = "workspace-switch --index 4"
+"Ctrl+Alt+5" = "workspace-switch --index 5"
+"Ctrl+Alt+6" = "workspace-switch --index 6"
 # niri: Mod+WheelScrollDown/Up cooldown-ms=150 { focus-workspace-down/up; }
 "Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
 "Mod+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
 
 # ── 移动列到工作区 ───────────────────────────────────────────────────────────
-"Mod+Shift+1" = "column-move-to-workspace 1"
-"Mod+Shift+2" = "column-move-to-workspace 2"
-"Mod+Shift+3" = "column-move-to-workspace 3"
-"Mod+Shift+4" = "column-move-to-workspace 4"
-"Mod+Shift+5" = "column-move-to-workspace 5"
-"Mod+Shift+6" = "column-move-to-workspace 6"
-"Mod+Shift+7" = "column-move-to-workspace 7"
-"Mod+Shift+8" = "column-move-to-workspace 8"
-"Mod+Shift+9" = "column-move-to-workspace 9"
+"Mod+Shift+1" = "column-move-to-workspace --index 1"
+"Mod+Shift+2" = "column-move-to-workspace --index 2"
+"Mod+Shift+3" = "column-move-to-workspace --index 3"
+"Mod+Shift+4" = "column-move-to-workspace --index 4"
+"Mod+Shift+5" = "column-move-to-workspace --index 5"
+"Mod+Shift+6" = "column-move-to-workspace --index 6"
 # niri: move-workspace-down / move-workspace-up（整块工作区在列表里上下挪）
 "Mod+Shift+Page_Down" = "workspace-move-down"
 "Mod+Shift+Page_Up" = "workspace-move-up"

@@ -104,7 +104,7 @@ nixfmt <file.nix>
 | `umbriel.nix` | `inputs.umbriel` 的 `programs.umbriel`：装包 + 注册一个 `Name=Umbriel` 的 wayland 会话 + portal（纯增量，默认会话仍是 niri，见第 8 节第 33 条）；另把 umbriel 会话的 `FileChooser` 显式指到 `luciole;gtk`（见第 8 节第 34 条） |
 | `noctalia.nix` | noctalia shell 需要的系统服务：upower、power-profiles-daemon（wifi 在 base.nix，蓝牙在 `bluetooth.nix`） |
 | `greetd.nix` | noctalia-greeter：greetd + `greeter.toml`（tmpfiles）+ AccountsService/polkit（见第 8 节第 8 条） |
-| `fcitx5.nix` | fcitx5 + `waylandFrontend`，rime 引擎用 rime-ice |
+| `fcitx5.nix` | fcitx5 + `waylandFrontend`，rime 引擎用 rime-ice；另加 `environment.pathsToLink = [ "/share/fcitx5" ]`，让**客户端自绘**候选框的程序（微信这类静态链接 fcitx5-qt 的）能找到 `default-dark` 主题（见第 8 节第 19 条） |
 | `docker.nix` | `virtualisation.docker.enable`（daemon 由 systemd 管，用户组在 host 模块的 `extraGroups` 里声明） |
 | `smartdns.nix` | `services.smartdns`：本机 DNS 缓存 / 分流 / 反污染，只绑 `127.0.0.1:53`（TCP+UDP），resolv.conf 经 `networking.resolvconf.extraConfig` 的 `name_servers="127.0.0.1"` 指过来。上游 = 国内 UDP `223.5.5.5` / `119.29.29.29` + 国内 DoH（doh.pub、alidns）+ 海外 DoH（dns.google / cloudflare，`-proxy clash` 走 clash-party 的 10800；代理没起时那几路必然失败，但国内组照常应答）；`.cn` 走国内组，`ts.net` 走 `100.100.100.100`（Tailscale MagicDNS）。`force-AAAA-SOA` 整体关掉 AAAA（本机无 IPv6 默认路由）。**必须**仓库外执行一次 `sudo tailscale set --accept-dns=false`，否则 Tailscale 仍以 exclusive 模式独占 resolv.conf、这层等于没接上（见第 37 条） |
 | `packet-capture.nix` | 抓包工具的特权 wrapper：`programs.tcpdump`（挂 cap_net_raw → `pcap` 组）+ `programs.wireshark`（dumpcap 挂 cap_net_raw,cap_net_admin → `wireshark` 组；`package = pkgs.wireshark` 才带 GUI，默认只给 wireshark-cli）。两个组在 host 模块的 `extraGroups` 里，**不进组就只能 sudo 抓** |
@@ -230,8 +230,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 
 `modules/home/ai/deepseek-harness.nix` 用 `writeShellApplication` 包装 `dsh`：
 
-- 版本 **pin** 在 `@deepseek-ai/dsh@0.2.2-rc.5`（`npx --package=...`；`next` 与 `latest` 现在都指
-  0.2.2-rc.5，`alpha` 是另一条更新的线）。升级 = 改这一行 + rebuild + **跟着升插件**（见下面陷阱 2）；
+- 版本 **pin** 在 `@deepseek-ai/dsh@0.3.0-rc.2`（`npx --package=...`）。升级 = 改这一行 + rebuild +
+  **检查并按需升级插件**（见下面陷阱 2）；
 - runner 用 `node --expose-internals` 启动由 `$(command -v dsh)` 解析出的真实入口；
 - 设置 `DSH_HOME = ${xdg.dataHome}/deepseek-harness`；
 - **node 由 fnm 提供，wrapper 不自己装 node**：`runtimeInputs` 里只有 `fnm`、`coreutils`、`pnpmOnly`、
@@ -287,8 +287,8 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
    ```
 
    09-30 那次 `0.1.5-rc.1 → 0.2.0-rc.2` 的 bump 就是这样把 09-15 装的一批插件全废掉的（它们 peer 指
-   `^0.1.5-rc.1`）。升/降 runtime 之后要跟着升插件。与 `0.2.2-rc.5` 对齐的一组（2026-12-10 查证，
-   即 web profile 当前 `package.json` 里的版本）：
+   `^0.1.5-rc.1`）。升/降 runtime 之后要检查插件兼容性。以下是与 `0.2.2-rc.5` 对齐的历史记录
+   （2026-12-10 查证），**不代表兼容当前的 0.3.0-rc.2**：
 
    ```bash
    dsh plugin --profile web add \
@@ -556,9 +556,23 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
       全局设 `QT_IM_MODULE` / `GTK_IM_MODULE` 会让其它应用绕开 Wayland text-input 前端；
     - 这个 AppImage 的 Qt 只编了 xcb 平台插件（二进制里**没有** `QWayland*`），本来就跑在 XWayland 下，
       所以网上那种 `QT_QPA_PLATFORM=xcb` + 清空 `WAYLAND_DISPLAY` 的写法在这里是多余的；
+    - **候选框变白（其它窗口是黑的）是同一个静态插件的另一面**：静态编进去的 fcitx5-qt 声明了
+      `ClientSideInputPanel` 能力，候选框由**微信自己**画，而客户端侧主题要读
+      `XDG_DATA_DIRS` 里的 `fcitx5/themes/<Theme>/theme.conf`。nixpkgs 的
+      `environment.pathsToLink` 默认不含 `/share/fcitx5`，系统 profile 里根本没有那个目录，
+      于是 `FcitxTheme` 找不到配置、退化成写死的白色兜底（`themeChanged()` 里
+      `normalColor_=#000000` / `background_` 用 `#ffffff` 底 + `#a5a5a5` 高亮）——
+      完全对上截图。服务端 classicui（GTK immodule 那条路）不受影响，因为 fcitx5 进程自己的
+      `XDG_DATA_DIRS` 带着 `fcitx5-with-addons` 的 store 路径。修法是在 `modules/nixos/fcitx5.nix` 里加
+      `environment.pathsToLink = [ "/share/fcitx5" ]`（**系统层，必须 rebuild**），
+      别给微信 wrapper 塞 `XDG_DATA_DIRS`（会覆盖掉 bwrap 已经拼好的那一串 schemas 路径）。
+      验证：`ls /run/current-system/sw/share/fcitx5/themes/` 有 `default` 与 `default-dark`；
+      微信侧看 `/proc/<pid>/environ` 的 `XDG_DATA_DIRS` 里含 `/run/current-system/sw/share` 即可。
     - 排查手法：`tr '\0' '\n' < /proc/$(pgrep -f 'opt/wechat/wechat' | head -1)/environ | grep -E 'IM_MODULE|XMODIFIERS'`
       看沙箱进程真实环境；`strings <主程序> | grep PlatformInputContextPlugin` 看编进了哪些输入法插件；
-      fcitx5 侧用 `busctl --user list | grep -i fcitx` 确认 `org.freedesktop.portal.Fcitx` 在。
+      `strings -a -el <主程序> | grep fcitx5/themes` 能查到 `fcitx5/themes/%1/%2`，说明客户端侧主题
+      查找逻辑确实在这份静态库里；fcitx5 侧用 `busctl --user list | grep -i fcitx` 确认
+      `org.freedesktop.portal.Fcitx` 在。
 
 20. mpvpaper（`modules/home/media.nix`）：拿 mpv 当视频壁纸，**只装包 + 一个手动开关**，不写启动项。
     - 包在 nixpkgs 26.11 里就有（`mpvpaper-1.8`，gpl3Only，不涉及 `allowUnfreePredicate`），自带一份 mpv；

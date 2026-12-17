@@ -146,16 +146,16 @@ theme = "Bibata-Modern-Ice"
 size = 24
 hide_when_typing = true
 # niri: warp-mouse-to-focus
-follows_focus = true
+follows_focus = false
 
-[input.focus]
+# [input.focus]
 # niri 的 focus-follows-mouse 是注释掉的（= 关），这里改成跟随光标：
 # - "sloppy"：光标移进另一个窗口才切焦点，键位/新窗口给的焦点在光标再次移动前保留；
 #   像 niri 那句注释掉的 `follows_mouse max-scroll-amount="95%"` 一样，允许把悬停的列滚进来。
 # - "always" 会在窗内任何一次指针移动都重新取焦点，和"跟随"是两个词，要的是前者。
 # 和 `[input.cursor] follows_focus`（键盘切窗口时光标跳到窗口中心）是反方向的另一件事，没动。
-follows_mouse = "sloppy"
-follows_mouse_max_scroll = 0.95
+# follows_mouse = "sloppy"
+# follows_mouse_max_scroll = 0.95
 
 # ── 布局 ─────────────────────────────────────────────────────────────────────
 [layout]

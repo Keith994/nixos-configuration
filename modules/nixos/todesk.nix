@@ -155,7 +155,7 @@ let
         procps
         kmod
         systemdMinimal
-        libz
+        zlib
         glibc
       ];
 
