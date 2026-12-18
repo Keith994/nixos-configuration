@@ -45,6 +45,8 @@
     # ../../modules/home/flclash.nix
     # Clash Party：固定上游 Electron amd64 DEB；普通用户态安装，不自动授予 TUN 权限。
     ../../modules/home/clash-party.nix
+    # stablyai/orca：固定上游 Linux deb 的 Electron AI agent IDE（命令 `orca-ide`）。
+    ../../modules/home/orca.nix
     # 只挂 ~/.claude/statusline.sh 这一条软链：claude-code 本体在 apps.nix，
     # 它的 settings.json 是仓库外手工文件（bili 会写托管块），不归 HM 管。
     ../../modules/home/claude.nix
