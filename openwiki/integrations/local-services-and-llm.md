@@ -5,8 +5,12 @@ description: 常驻后端为什么走 deploy/ 的 compose 而不是 NixOS servic
 tags: [docker, compose, mosquitto, redis, ollama, rocm, services]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-12T06:28:46.688Z
+    at: 2026-12-22T03:54:26.146Z
 sources:
+  - id: openwiki-source-7c429d6d60d6dc0e55f552e5
+    resource: repo://deploy/hindsight/docker-compose.yml
+  - id: openwiki-source-b27277c4c20bffb3b24e3d65
+    resource: repo://deploy/hindsight/Dockerfile
   - id: openwiki-source-b22d1ee1bc40f47383eb29c7
     resource: repo://deploy/mosquitto/config/mosquitto.conf
   - id: openwiki-source-49104cceb4ebd7da86bab303
@@ -17,11 +21,13 @@ sources:
     resource: repo://modules/home/iot.nix
   - id: openwiki-source-a08697702befb8e04e741ad5
     resource: repo://modules/nixos/ollama.nix
+  - id: openwiki-source-e7e4756e768c1aceb204602b
+    resource: repo://scripts/hindsight.sh
   - id: openwiki-source-0f066bd88325cd0de844f985
     resource: repo://scripts/mqtt.sh
   - id: openwiki-source-3a3771aed01c43d3585ec557
     resource: repo://scripts/redis.sh
-generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
+generated: { by: "opencode", at: "2026-12-22T03:54:26.146Z" }
 ---
 
 # 本地服务：两种常驻进程，两条路
@@ -32,6 +38,7 @@ generated: { by: "pi", at: "2026-11-12T06:28:46.688Z" }
 | --- | --- | --- |
 | MQTT broker（mosquitto） | `deploy/mosquitto/` docker compose | 纯网络进程，无硬件依赖；换个版本只需改一行 image tag，不用 rebuild 系统 |
 | Redis | `deploy/redis/` docker compose | 同上，且持久化格式与版本强绑，容器化让升级/回退只是换镜像 |
+| Hindsight 项目记忆 | `deploy/hindsight/` docker compose | OpenCode 2 和 Codex 可共用一个本地 API，数据库与向量模型缓存独立于客户端 |
 | Ollama | `modules/nixos/ollama.nix`（NixOS 模块） | 要用 GPU：模块已经处理好 ROCm 需要的设备权限与沙箱，在 docker 里得手工映射设备 |
 
 这是本页的核心取舍。两条路的**共用不变量**是一致的：**只监听 `127.0.0.1`、不开防火墙端口**。需要局域网访问时再显式放宽——这个默认值让"临时起个服务试试"永远不会意外暴露到公网。
@@ -63,6 +70,8 @@ compose 路线的收益就是这些成本的反面：配置跟着 compose 文件
 **redis**（`deploy/redis/docker-compose.yml` 的 `command`）：`--appendonly yes` 让 Redis 自己管持久化（不加这条，无参数启动的容器重启即清空）；`--maxmemory 512mb --maxmemory-policy allkeys-lru` 是刻意的上限——本机唯一 swap 是 zram，真吃满内存时"先 LRU 驱逐 key"比"把机器拖进 OOM"好。无密码时 Redis 会打一条 "accept connections from any IP" 的告警，那说的是进程本身不受限，**实际可达范围由 ports 绑定决定**，不是安全问题。
 
 ## `scripts/*.sh` 的统一形状
+
+Hindsight 从已加载记忆模型环境变量的终端运行 `scripts/hindsight.sh up`。`scripts/hindsight.sh ps` 可查看健康状态，`logs` 查看日志。API 只发布在 `127.0.0.1:8888`；`~/data/hindsight` 同时保存 pg0 数据库和模型缓存。容器从 DaoCloud 的 Python 基础镜像构建，部署固定版本的 Hindsight API，在 CPU 上生成向量。记忆提取模型单独配置，不等于客户端聊天时选择的模型。
 
 `scripts/mqtt.sh` 与 `scripts/redis.sh` 是同一个模板（照着复制改路径即可）：
 
@@ -106,7 +115,7 @@ Redis 镜像以 **uid 999** 运行。主机路径的属主按 uid 数值解析�
 
 ## 一处已知的文档漂移
 
-`modules/home/iot.nix` 的注释里多次提到"mysql / redis 同套路，见 deploy/"，但 `deploy/` 下**只有** `mosquitto/` 与 `redis/`——MySQL 容器的 compose 文件不在这个仓库里（它在仓库外，容器本身在跑：`mysql:8.4`，`127.0.0.1:3306`）。看注释找 compose 文件时会扑空，以 `ls deploy/` 为准。
+`modules/home/iot.nix` 的注释里提到“mysql / redis 同套路，见 deploy/”，说明的是部署方式；仓库未提供 MySQL 的 compose 文件。客户端包和服务端部署位置是两回事，以 `deploy/` 的实际清单为准。
 
 ## 客户端在哪儿
 

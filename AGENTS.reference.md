@@ -47,6 +47,7 @@ scripts/                      # 手工小工具（nix-update.sh、mqtt.sh、redi
 deploy/                       # 本地服务的 docker compose（不在 Nix 里跑服务）
   mosquitto/                  #   eclipse-mosquitto:2，127.0.0.1:1883 + 9001
   redis/                      #   redis:8.10.3，127.0.0.1:6379，AOF + maxmemory 512m，数据 ~/data/redis
+  hindsight/                  #   OpenCode 2 与 Codex 共用的项目记忆 API，127.0.0.1:8888，数据 ~/data/hindsight
 ```
 
 ### 本地服务走 docker，不走 NixOS service（`deploy/`）
@@ -58,6 +59,8 @@ library 镜像要写成 `docker.m.daocloud.io/library/<image>`）。
 
 起停用 `scripts/<服务>.sh`（`up|down|restart|logs|ps`，不带参数 = up）。加新服务照抄这个形状：
 一个 `deploy/<name>/docker-compose.yml` + 一个 `scripts/<name>.sh`（从 `mqtt.sh` 复制改路径即可）。
+
+Hindsight 用 `scripts/hindsight.sh` 管理。它基于镜像站的 Python 镜像安装固定版本的官方包，内置 pg0；从已加载 `HINDSIGHT_API_LLM_API_KEY` 的终端启动。宿主 `~/data/hindsight` 同时保留数据库和本地向量模型缓存。
 
 一个坑：**bind mount 的属主按主机路径解析**。Redis 镜像以 uid 999 运行，而本机 uid 999 恰好是
 NetworkManager 的伪用户 `nm-iodine`（容器里显示成 `redis`）。目录由 docker 首建时属主就是它，
