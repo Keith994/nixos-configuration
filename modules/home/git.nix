@@ -41,6 +41,8 @@ in
       "*.swp"
       "*.swo"
       ".DS_Store"
+      # 整个 .docs 是 AI 工作记录的独立本地仓库，不作为 gitlink 加入业务仓库。
+      "/.docs/"
       # per-directory python 环境（modules/home/python.nix）：.envrc 要入库，
       # 但 venv 与 direnv 的缓存都是可重建的运行态。
       ".venv/"
