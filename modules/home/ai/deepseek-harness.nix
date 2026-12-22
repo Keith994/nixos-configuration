@@ -25,7 +25,7 @@ let
     '';
   };
 
-  dsh = pkgs.writeShellApplication {
+  dshFor = version: pkgs.writeShellApplication {
     name = "dsh";
 
     # 这里**刻意不放任何 node**：dsh 的宿主层只认官方构建的 node，nixpkgs 自己编的
@@ -70,8 +70,35 @@ let
       # npx 与 runner 里的 node 都在这一个 fnm 上下文里解析，保证是同一个官方 node。
       exec fnm exec --using="$dsh_node" -- npx \
         --yes \
-        --package=@deepseek-ai/dsh@0.3.0-rc.4 \
+        --package=@deepseek-ai/dsh@${version} \
         -- ${dshRunner} "$@"
+    '';
+  };
+
+  dsh = dshFor "0.3.0-rc.4";
+
+  dshTuiVersion = "0.21.3";
+  dshTuiLauncher = pkgs.runCommand "dsh-tui-launcher-${dshTuiVersion}" {
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/@deepseek-harness-tui/dsh-tui/-/dsh-tui-${dshTuiVersion}.tgz";
+      hash = "sha512-iiShqosCRBHTeS9IZo5loJC0fYUxS9sGeV6FCeVDKir1/HfNO5ASEmjVhy6vIx8avV9kMIaq9GJjTkWwBw2++g==";
+    };
+  } ''
+    mkdir -p "$out"
+    tar -xzf "$src" -C "$out" --strip-components=1 package/package.json package/bin/dsh-tui.js
+  '';
+
+  dshTui = pkgs.writeShellApplication {
+    name = "dsh-tui";
+    # TUI 0.21.3 的 peer 支持到 rc.2；单独使用兼容内核和数据目录，避免与 Web 的 rc.4 混用。
+    runtimeInputs = [ (dshFor "0.3.0-rc.2") pkgs.fnm pnpmOnly ];
+    text = ''
+      export DSH_HOME="${config.xdg.dataHome}/deepseek-harness-tui"
+      export DSH_TUI_UPDATE_LAUNCHER=0
+      # 走 dsh CLI，让已有的 wrapper 用官方 Node 和 --expose-internals 启动宿主。
+      export DSH_TUI_HOST_ENTRY=0
+      exec fnm exec --using="''${DSH_NODE_VERSION:-26}" -- \
+        node ${dshTuiLauncher}/bin/dsh-tui.js "$@"
     '';
   };
 
@@ -136,6 +163,7 @@ in
 {
   home.packages = [
     dsh
+    dshTui
     dshWebUrl
   ];
 
