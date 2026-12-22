@@ -7,30 +7,28 @@ let
     hash = "sha256-mdDpx06d+ua9sjCe5WP1Y+e2CiO0ucWsORkNVeZ/+3g=";
   };
   opencode = upstream.override { node_modules = nodeModules; };
-  desktop = (inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.opencode-desktop.override {
-    inherit opencode;
-  }).overrideAttrs
-    (old: {
-      # 上游 Nix 构建把 CLI 放在 OPENCODE_CLI_DIST，但 build.ts 没有读取它。
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace packages/desktop/script/build.ts \
-          --replace-fail 'const cli = path.resolve(dir, "../cli/dist")' \
-                         'const cli = process.env.OPENCODE_CLI_DIST ?? path.resolve(dir, "../cli/dist")'
-        # 本次上游 CLI 构建使用 prod 通道；Desktop 默认却查 service.json，
-        # 导致它无法发现 CLI 写入的 service-prod.json，始终停在启动界面。
-        substituteInPlace packages/desktop/src/main/service/background-service.ts \
-          --replace-fail ': undefined
-}
-
-const adopt' ': path.join(process.env.XDG_STATE_HOME || path.join(app.getPath("home"), ".local", "state"), "opencode", "service-prod.json")
-}
-
-const adopt'
-        substituteInPlace packages/desktop/src/main/service/sidecar-probe.ts \
-          --replace-fail 'Service.discover({ version })' \
-                         'Service.discover({ version, file: path.join(process.env.XDG_STATE_HOME || path.join(app.getPath("home"), ".local", "state"), "opencode", "service-prod.json") })'
-      '';
-    });
+  # Rune 桌面版使用官方预构建 AppImage；CLI 继续单独使用原来的 flake 包。
+  desktopVersion = "2.6.6";
+  desktopSrc = pkgs.fetchurl {
+    url = "https://github.com/anomalyco/opencode/releases/download/v${desktopVersion}/opencode-desktop-linux-x86_64.AppImage";
+    sha256 = "8728e03bef567b5059a75d419e6b6bb255c49b5ed818fbfe8ea836616e046586";
+  };
+  desktopContents = pkgs.appimageTools.extract {
+    pname = "opencode-desktop";
+    version = desktopVersion;
+    src = desktopSrc;
+  };
+  desktop = pkgs.appimageTools.wrapType2 {
+    pname = "opencode-desktop";
+    version = desktopVersion;
+    src = desktopSrc;
+    extraInstallCommands = ''
+      install -Dm644 ${desktopContents}/*.desktop $out/share/applications/opencode-desktop.desktop
+      substituteInPlace $out/share/applications/opencode-desktop.desktop \
+        --replace-fail 'Exec=opencode %u' 'Exec=opencode-desktop %u'
+      cp -r ${desktopContents}/usr/share/icons $out/share/
+    '';
+  };
 in
 {
   # opencode（anomalyco/opencode）：终端与桌面 AI 编码代理。
