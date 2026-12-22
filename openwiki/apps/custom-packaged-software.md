@@ -5,8 +5,10 @@ description: 仓库里六个自己写 derivation 的案例——为什么不用 
 tags: [packaging, derivation, npm, appimage, dbeaver, dsh, antigravity, flat-binary, upgrade]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T06:36:15.278Z
+    at: 2026-12-22T03:54:26.146Z
 sources:
+  - id: openwiki-source-7fc8326d21bddf07e34b3ad9
+    resource: repo://dotfiles/dsh/agent-rules.md
   - id: openwiki-source-7915fc380c7e748aa0826274
     resource: repo://modules/home/ai/antigravity-cli.nix
   - id: openwiki-source-a45bbf6d9e8707892882f786
@@ -23,7 +25,7 @@ sources:
     resource: repo://modules/home/sqlkit.nix
   - id: openwiki-source-5aa0bdb44bb756ae47154906
     resource: repo://modules/nixos/base.nix
-generated: { by: "pi", at: "2026-12-03T06:36:15.278Z" }
+generated: { by: "opencode", at: "2026-12-22T03:54:26.146Z" }
 ---
 
 # 自打包软件：六个案例
@@ -118,7 +120,7 @@ nix run nixpkgs#prefetch-npm-deps -- package-lock.json
 
 ## 案例四：dsh（`modules/home/ai/deepseek-harness.nix`）
 
-这是全仓库包装层最厚的一个：`writeShellApplication` 里套 `fnm exec`，再套 `npx --package=@deepseek-ai/dsh@0.2.2-rc.1`，真正的入口由一个独立的 `writeShellScript` runner 用 `node --expose-internals` 启动。
+`writeShellApplication` 里套 `fnm exec`，再套 `npx --package=@deepseek-ai/dsh@0.3.0-rc.4`，真正的入口由一个独立的 `writeShellScript` runner 用 `node --expose-internals` 启动。
 
 ### 为什么 node 必须来自 fnm
 
@@ -136,6 +138,10 @@ node-addon-require-builtin unsupported: Unsupported/no-getter
 `dsh plugin` 把参数转发给 profile 目录里的 pnpm，所以 pnpm 必须在 dsh 进程的 PATH 上；但 `pkgs.pnpm` 自己带 `node`/`npx`/`corepack`，直接加进 `runtimeInputs` 会按 PATH 顺序**遮蔽 fnm 给出的官方 node**。于是 `symlinkJoin` + `rm -f $out/bin/{node,npx,corepack}` 只留 `bin/pnpm`、`bin/pnpx`。
 
 `gcc`/`python3`/`gnumake` 只为 node-gyp：像 `dsh-better-sidebar` 依赖的 `node-pty` 这类包要在安装时现场编译原生模块。它们只在 wrapper 的 PATH 上，不进全局环境（`devtools.nix` 里那个 nodejs 24 与 dsh 无关）。
+
+### 用户指令：共享规则和 DSH 补充
+
+跨客户端的个人工作流在 `~/.agents/AGENTS.md` 维护。DSH 专用的委派和 `.docs/` 本地记录规则在 `dotfiles/dsh/agent-rules.md`。`deepseek-harness.nix` 把 `$DSH_HOME/AGENTS.md` 链到它，`~/.dsh/AGENTS.md` 也指向同一份补充。链接就位后，两份规则的正文都可直接修改，新会话读取时无需 rebuild。
 
 ### 仓库外状态：插件
 
@@ -210,7 +216,7 @@ CLI 是闭源产物，`meta.license = unfree`，放行写在 `modules/nixos/base
 | DBeaver EE | version / url / hash / agentJar 路径（jar 本身入库） | license key（`~/.local/share/DBeaverData/...`） |
 | SqlKit | version / url / sha256 | 无 |
 | billion-context | version / 锁文件（入库）/ npmDepsHash | `~/.cache/billion-context` 里运行时下下来的引擎；claude lane 写进 `~/.claude/settings.json`、`~/.claude.json` 的托管块（**hook 钉死 store 路径，升 version 后要重跑 `bili plugin install claude`**） |
-| dsh | runtime 版本 + wrapper | 整套插件目录、`compatibility.json`、`pnpm-workspace.yaml` |
+| dsh | runtime 版本、wrapper、DSH 专用用户指令 | 共享用户规则、整套插件目录、`compatibility.json`、`pnpm-workspace.yaml` |
 | Antigravity CLI | version / build / sha512 | 无（`AGY_CLI_DISABLE_AUTO_UPDATE=1` 关掉自更新，凭证由 `agy` 自己管） |
 | pi | unstable 输入 | 无 |
 

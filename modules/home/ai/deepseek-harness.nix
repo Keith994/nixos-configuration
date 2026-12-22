@@ -143,127 +143,14 @@ in
     DSH_HOME = "${config.xdg.dataHome}/deepseek-harness";
   };
 
-  # CLI 和 Web 共用 $DSH_HOME 的用户指令，不影响其他 AI 工具。
-  xdg.dataFile."deepseek-harness/AGENTS.md".text = ''
-    ## Context and Skill Efficiency
+  # DSH 会依次加载 $DSH_HOME/AGENTS.md 和 ~/.agents/AGENTS.md。这里只放 DSH 专用补充，
+  # 不复制通用策略，也不在 Nix 求值时读取用户的私有文件。
+  xdg.dataFile."deepseek-harness/AGENTS.md".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix-config/dotfiles/dsh/agent-rules.md";
 
-    - Load skills only when directly relevant to the current task.
-    - Reuse already loaded skill instructions within the current
-      context. Do not reload them unless their content has changed,
-      become unavailable, or is incomplete.
-    - After context compaction, reload only the skills required
-      for the remaining work.
-    - Avoid loading multiple skills with overlapping instructions.
-    - Assign skills according to agent responsibilities.
-    - Pass only task-relevant context to subagents.
-    - Prefer targeted file reads, searches, and diffs.
-    - Avoid repeatedly reading unchanged files or reproducing
-      large tool outputs.
-    - Summarize lengthy diagnostic results and retain only
-      actionable findings.
-    - Skip optional workflow skills for trivial tasks.
-    - Preserve correctness and verification requirements.
-
-    ## Agent Orchestration and Token Efficiency
-
-    Respect user instructions, safety policies, permission boundaries, and the active planning mode. The following orchestration rules apply only to the root agent (`lead`).
-
-    ### Roles and Lifecycle
-
-    - Use four roles under Harness:
-      - `lead`: Requirements, decomposition, model selection, delegation, integration, and final acceptance.
-      - `implementer`: Relevant exploration, code changes, and configuration changes.
-      - `tester`: Test design, test files, and verification within the requested scope.
-      - `reviewer`: Read-only by default. Check correctness, regressions, and risks.
-    - Create subagents lazily. Maintain at most one reusable subagent per role within the current root session tree. Never initialize the entire team upfront.
-    - Handle simple questions, trivial changes, and tasks where delegation costs exceed its benefits directly.
-    - Before delegating, check known members or use `list_agents`. Reuse existing members through `send_message`, providing only the task delta.
-    - Treat `inactive` as idle and resumable. Never recreate an agent merely because a new turn started, its previous task completed, or it became idle.
-    - Use `subagent` only when the role is missing or confirmed unrecoverable. Assign a stable role name. Reuse suitable existing agents under other names without recreating them.
-    - If resumption fails, report the cause before proceeding. Avoid replacement loops and temporary exploration agents.
-    - Activate `tester` and `reviewer` only when needed. Avoid redundant exploration or repeated reading of the same material across agents.
-
-    ### Model Selection
-
-    - Select authorized models from `list_subagent_models` based on task complexity, risk, context length, and known routing costs.
-    - Discover models on first use or when authorization changes. Reuse known results across turns.
-    - Prefer the lowest-cost capable model for routine implementation, testing, and low-risk checks.
-    - Use stronger authorized models for complex cross-module changes, difficult debugging, or high-risk reviews. Briefly justify the choice.
-    - Specify `provider` and `model` explicitly at creation. Set `reasoning_effort` when supported and appropriate.
-    - Never assume unknown pricing or request repeated approval for already authorized model choices.
-    - Choose models according to each role's expected workload. Preserve existing models and context to encourage cache reuse.
-    - `send_message` delegates work only. Change an existing agent's model only through a supported model-switching tool. Otherwise, handle escalated work in `lead` without recreating agents solely to switch models.
-
-    ### Delegation and Context Management
-
-    - Initial delegation must include the objective, essential context, read/write boundaries, and acceptance criteria.
-    - Follow-up delegation should contain only changes, relevant file paths, failure evidence, and next actions.
-    - Avoid copying entire parent conversations, complete files, or lengthy logs.
-    - Prefer resumable `subagent` instances. Avoid non-resumable backends and `subagent_fork` unless the task explicitly requires them.
-    - Assign disjoint write scopes for parallel work. Allow only one writer per file at a time, including bulk-editing tools.
-    - Parallelize independent tasks only. Start dependent testing and review after the relevant implementation is complete.
-    - Never duplicate delegated work that is still in progress.
-    - For multi-step collaboration, use a shared task board when useful to track ownership, write scopes, and dependencies. Continue role-based coordination if no board is available.
-    - Use `workflow` only when explicitly requested or when large-scale orchestration requires it.
-
-    ### Completion and Verification
-
-    - Collect required results, inspect the final diff, and verify key evidence.
-    - Respect the user's verification scope. Never claim unexecuted tests passed.
-    - When only waiting for results, yield the current turn and resume on notification. Avoid status polling and duplicate completion reports.
-
-    ### Subagent Behavior
-
-    When running as a subagent:
-
-    - Execute only the assigned role and task.
-    - Never spawn additional subagents or start workflows.
-    - Return concise findings, changed file paths, essential verification evidence, risks, and unresolved issues.
-    - Omit full logs and unnecessary narration.
-    - End the turn when complete and remain available for subsequent delegation.
-
-    ## AI Work Records
-
-    These rules apply to all agents, delegated tasks, and skills.
-
-    ### Storage and Organization
-
-    - Store all intermediate AI artifacts under `.docs/` at the project repository root, using one independent local Git repository for the entire directory.
-    - Organize records by task under `.docs/<task-name>/`, including requirements, research, designs, plans, checklists, progress, reviews, remediation, verification evidence, handoffs, and retrospectives.
-    - Place skill-specific directories under `.docs/` as well, such as `.docs/superpower/`. Never create separate repositories for individual tasks or skills.
-    - Keep intermediate records out of project `docs/`, `tasks/`, README files, and project specifications.
-    - For multi-step tasks, record the plan and checklist before implementation. Update progress, verification results, and remaining work at each stage. Read existing records before resuming.
-    - Skip dedicated records for trivial changes. Leave legacy files in place. Maintain formal deliverables according to project requirements.
-
-    ### Repository Initialization
-
-    Run all initialization checks from the project repository root.
-
-    1. Check whether the project repository tracks anything under `.docs/`. If it does, or if first-time initialization encounters unfamiliar existing content, ask before taking ownership.
-    2. Before writing, verify that the entire directory is ignored:
-
-       ```sh
-       git check-ignore -q .docs/
-       ```
-
-    3. If ignored, continue. Otherwise, append only `/.docs/` to the file resolved by:
-
-       ```sh
-       git rev-parse --git-path info/exclude
-       ```
-
-    4. Repeat the ignore check. If it still fails, stop record creation and report the issue.
-    5. On first initialization, run `git init .docs`. Reuse the independent repository thereafter.
-
-    ### Commit Discipline
-
-    - At the end of each stage, verify that `git -C .docs rev-parse --show-toplevel` resolves exactly to the project's `.docs/` directory.
-    - Stop before staging or committing if the repository root does not match.
-    - Use `git -C .docs` to stage and commit only records changed by the current task.
-    - Never include unrelated changes, secrets, credentials, or sensitive data.
-    - Never push the records repository.
-    - Never stage or commit AI work records in the project repository.
-  '';
+  # 执行宿主也可能读取 ~/.dsh；旧入口指向当前 DSH_HOME，让按正文去重生效。
+  home.file.".dsh/AGENTS.md".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.xdg.dataHome}/deepseek-harness/AGENTS.md";
 
   # 常驻 Web UI。挂 graphical-session.target 而不是 default.target：这台机器开了
   # linger（user manager 随开机启动），挂 default.target 会在登录前就起来 —— 那时

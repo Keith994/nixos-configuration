@@ -246,6 +246,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
   **检查并按需升级插件**（见下面陷阱 2）；
 - runner 用 `node --expose-internals` 启动由 `$(command -v dsh)` 解析出的真实入口；
 - 设置 `DSH_HOME = ${xdg.dataHome}/deepseek-harness`；
+- 用户指令有两层：跨客户端默认值改 `~/.agents/AGENTS.md`；DSH 专用的团队工具和 `.docs/` 记录规则改 `dotfiles/dsh/agent-rules.md`。模块把 `$DSH_HOME/AGENTS.md` 链到仓库文件，`~/.dsh/AGENTS.md` 是其兼容入口；后续修改正文无需 rebuild。
 - **node 由 fnm 提供，wrapper 不自己装 node**：`runtimeInputs` 里只有 `fnm`、`coreutils`、`pnpmOnly`、
   `gcc`、`python3`、`gnumake`；真正的 node 是 `fnm exec --using="$DSH_NODE_VERSION" -- …` 放进 PATH 的
   官方 node（默认 `DSH_NODE_VERSION=26`，现在解析到 fnm 的 v26.10.0）。`npx` 和 runner 里的 `node`
