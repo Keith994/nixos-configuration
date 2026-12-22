@@ -1,6 +1,6 @@
 # AGENTS.md — nix-config 仓库工作指南
 
-给 AI 编码代理（以及未来的自己）的仓库说明。**动这个仓库前先读它。**
+给 AI 编码代理（以及未来的自己）的详细参考。入口在 `AGENTS.md`；按组件检索，不必整份加载。
 `dotfiles/nvim/` 下另有一份专门的 `AGENTS.md`，改 nvim 配置时以那份为准。
 修改配置就行，说明改动范围和接下来动作，不用验证
 
@@ -18,6 +18,15 @@
 
 只有**一个** host、**一个**用户。`flake.nix` 里硬编码 `system = "x86_64-linux"`、`username = "keith"`，
 通过 `specialArgs` / `home-manager.extraSpecialArgs` 传给所有模块。
+
+### 组件维护约束速查
+
+- **部署与主题**：`nvim`、`ghostty`、`foot`、`kitty`、`niri`、`yazi`、`umbriel` 整目录链接；`mpv` 两个配置、Claude 状态栏和 cny 脚本是单文件链接。foot 要重启 server、kitty 可重载、环境变量需重开会话。fontconfig、`noctalia/config.toml`、tmux、Rime 和 Nix 模块需 rebuild；保留 Rime 的可写复制和清理 `build/default.yaml`。
+- **Noctalia**：只忽略实际生成的主题路径，不能用 `**/noctalia*`。全新 clone 后先运行主题以生成 include。继续跟踪 `dotfiles/ghostty/config` 和 `dotfiles/starship/starship.toml.orig`；Starship 运行文件只在缺失时播种，Noctalia state 优先于仓库默认值。
+- **flake、内核与工具链**：保留第 1 节各输入的 follows 取舍；单包 unstable 用独立 `pkgsUnstable`，不全局 overlay 或放开 unfree。CachyOS 用 `overlays.pinned`，不改 `overlays.default`；zram 是唯一 swap，不为此改分区。Rust 用 rustup，多版本 Python 用 uv，保留 `pnpm_10` 的 insecure 放行。
+- **网络与桌面**：仅 Clash Party 常驻（10800），SmartDNS 的 TCP/UDP 只绑 `127.0.0.1:53`，保留 Tailscale 的 `--accept-dns=false`。微信只在 wrapper 设 `QT_IM_MODULE=fcitx`；保留 `/share/fcitx5`。niri ScreenCast 只为该接口指定 wlr。fontconfig 使用已安装的 family、`qual="first"`、中文组先于拉丁组。
+- **DSH**：fnm 官方 Node 与 `pnpmOnly` 不能换普通 nixpkgs Node/pnpm。升级前核对插件 peer；Web 由 user systemd 管 3080，用 `dsh-web-url`，不重复启动（见第 7 节）。
+- **私有文件**：`~/.ai-api.zsh`、`~/.config/git/local.conf`、`~/.config/nixos/extra-hosts`、`dotfiles/nvim/lua/plugins/dbs_url/` 不入库。
 
 ## 2. 目录结构
 
