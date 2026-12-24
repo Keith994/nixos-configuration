@@ -25,6 +25,7 @@
     ../../modules/home/noctalia.nix
     ../../modules/home/rime.nix
     ../../modules/home/ai/deepseek-harness.nix
+    ../../modules/home/ai/jcode.nix
     ../../modules/home/ai/pi.nix
     # codex：OpenAI 官方 coding agent，`codex login` 走 ChatGPT Plus 订阅额度（不占 API 计费）。
     ../../modules/home/ai/codex.nix
