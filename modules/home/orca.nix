@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 
 let
-  version = "1.4.318";
+  version = "1.4.319";
 
   orca = pkgs.stdenv.mkDerivation {
     pname = "orca-ide";
@@ -12,7 +12,7 @@ let
     # 升级：改 version 与 hash；hash 用 `nix hash file --sri orca.deb` 计算。
     src = pkgs.fetchurl {
       url = "https://github.com/stablyai/orca/releases/download/v${version}/orca-ide_${version}_amd64.deb";
-      hash = "sha256-9LiYsm9c4b8WAlWhWFDskEX1wJvpRF6d5EDSaJ10TSk=";
+      hash = "sha256:0b55cd3bb0f9f0844647f453c71f4dbbb05c80fb808c5e8b47986685e4ea5a51";
     };
 
     nativeBuildInputs = [
