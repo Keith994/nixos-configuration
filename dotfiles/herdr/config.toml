@@ -49,6 +49,10 @@ tab_bar_right = [
 ]
 tab_bar_right_separator = " · "
 
+[ui.sidebar.agents.rows_by_agent]
+# Pi 有后台子任务时，在 Agent 侧栏显示 ⏳N。
+pi = [["state_icon", "machine", "workspace", "tab"], ["agent", "$title-suffix"]]
+
 [ui.sidebar.spaces]
 rows = [
   ["state_icon", "workspace", "branch", "git_status"],
