@@ -42,7 +42,6 @@ modules/home/*.nix            # 用户级模块（home-manager）
 modules/home/ai/*.nix         # AI 工具（dsh / pi / bili / codex）
 dotfiles/                     # 真实配置文件，按程序分目录
   nvim/  niri/  umbriel/  ghostty/  foot/  tmux/  yazi/  rime/  noctalia/  starship/  fontconfig/  mpv/
-openwiki/                     # 生成的知识库（16 页 + 分类 index），正文入库、运行态不入库（见文末 OpenWiki 段）
 scripts/                      # 手工小工具（nix-update.sh、mqtt.sh、redis.sh），按需软链进 ~/.local/bin
 deploy/                       # 本地服务的 docker compose（不在 Nix 里跑服务）
   mosquitto/                  #   eclipse-mosquitto:2，127.0.0.1:1883 + 9001
@@ -161,7 +160,6 @@ nixfmt <file.nix>
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.11 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
 | `ai/billion-context.nix` | `buildNpmPackage` 打包 billion-context 0.1.213（上游只发预编译 dist，锁文件在同名子目录），产出 `bili` / `bili-proxy`；wrapper 只关自更新（`ACP_AUTO_UPDATE=0`），**不**在里面塞代理 —— 上游出口的代理写在仓库外配置文件里，见第 8 节第 31 条 |
 | `ai/codex.nix` | `pkgsUnstable.codex` 覆盖到 0.179.0；`codex` 包装命令在 10800 监听时注入 HTTP(S) 代理及本机绕过变量，供 Codex 和它启动的子进程继承。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
-| `ai/openwiki.nix` | `buildNpmPackage` 打包 openwiki 0.9.0（上游只发预编译 dist，锁文件在同名子目录 `ai/openwiki/`），产出 `openwiki` 命令。**唯一需要编译原生依赖的 npm 包**：`better-sqlite3@12.11.1` 被 `@langchain/langgraph-checkpoint-sqlite` 依赖，默认会去 GitHub 下 prebuild，所以设 `env.NPM_CONFIG_BUILD_FROM_SOURCE = "true"` 走源码编译（node headers 由 npm config hook 提供）。wrapper 把入口钉到 `dist/cli/cli.js` 并前插 node。**非 TTY 必须带 `--print`**，否则 Ink 报 `Raw mode is not supported`。升级 = 改 version + 重生成锁文件 + 重算 `npmDepsHash`（`nix run nixpkgs#prefetch-npm-deps -- package-lock.json`） |
 | `ai/antigravity-cli.nix` | Google **Antigravity CLI**（命令名 `agy`，1.5.22）。和 IDE 是两个独立产品、版本线也不同（IDE 2.x / CLI 1.x）。nixpkgs 里没这个包：自己 pin 上游 flat 二进制（`manifests/linux_amd64.json` → GCS tar，105 MB，tar 内叫 `antigravity`），`autoPatchelfHook` 修 interpreter，安装后改名 `agy`。**不要跑官方 `agy install`**：它会往 `~/.zshrc` / `~/.profile` / `~/.bashrc` / `~/.zprofile` 写 PATH/alias，而这几个是 HM 管的 store 软链，写入必炸（PATH 已由 `home.packages` 提供）。**自更新已在 wrapper 里关掉**（`AGY_CLI_DISABLE_AUTO_UPDATE=1`，store 只读），升级 = 改 version + hash（用 `nix store prefetch-file` 算） |
 
 ## 5. dotfiles 的挂载方式（决定改完要不要 rebuild）
@@ -1239,55 +1237,4 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 4. **风格**：2 空格缩进、nixfmt-rfc-style；函数头写成 `{ pkgs, ... }:`，空一行再写 `{`；注释用中文，解释「为什么」而不是「做了什么」。
 5. **验证**：先 `nix eval ...toplevel.drvPath --impure`；再按需 `nixos-rebuild build` / `switch`（都带 `--impure`）。走 store 软链或构建期读取的改动（`tmux`、`rime`、`noctalia`、`fontconfig`）**必须** rebuild 才生效；`nvim` / `ghostty` / `foot` / `mpv` / `niri` / `yazi` / `umbriel` / `starship` 是 out-of-store 软链，保存即生效（见第 5 节表）。
 6. **提交**：仓库历史是简短自由格式、无 CI。一次提交只做一件事，别把 `flake.lock` 的大范围更新和功能改动混在一起。
-7. **结构变更顺手更新 `openwiki/`**：新增/删除模块、改 `imports` 列表、改软链方式、新增陷阱这类“会让下一个
-   人找错文件”的改动，跑一次 `mode="update"`（做法见文末 OpenWiki 段）。纯参数微调可以不跟。
-
-<!-- OPENWIKI:START -->
-
-## OpenWiki
-
-This repository has a generated `openwiki/` evidence index. It is optional just-in-time context, not required startup reading.
-
-- Do not enumerate, preload, or search wikis at task start. Use retrieval when the user asks for it, when unfamiliar architecture or dependency behavior materially affects the task, or when source inspection leaves an important uncertainty. Stop once the question is grounded.
-- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections. If search returns `workspace_required`, ask which listed workspace to use and retry with its ID.
-- Use `openwiki_list_workspaces` or `openwiki_list_wikis` when workspace membership itself needs to be discovered.
-- If the retrieval tools are unavailable, read `openwiki/quickstart.md` and follow its links to the relevant pages.
-- Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
-- Prefer the narrowest quiet validation that proves the changed behavior. Preserve complete failure output.
-
-Use the repository's documented maintenance process to refresh generated pages after source changes. Check its configuration and completed runs before relying on automatic updates. Do not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
-
-### 本仓库的具体做法
-
-- **页面正文入库**（`openwiki/**/*.md`），运行态不入库：`.gitignore` 按具体路径忽略 `openwiki/.claims/`、
-  `openwiki/.page-manifest.json`、`openwiki/.last-update.json`。产物是**公开仓库**，所以正文里只允许写
-  仓库外文件的**路径**（`~/.ai-api.zsh`、`~/.config/nixos/extra-hosts`），**绝不写内容**。
-- **不会自动更新**：曾经生成过 `.github/workflows/openwiki-update.yml`（每天 cron + 开 PR），已删 ——
-  它需要 GitHub 侧 `OPENAI_API_KEY` secret、每天给这个个人配置仓推文档 PR，噪音大于收益。
-  所以「改完源码顺手更新 wiki」靠**人和 agent 手动触发**，AGENTS.md 里没有任何自动化兜底。
-- **怎么更新**（在 pi 里）：`openwiki_begin(root="/home/keith/nix-config", mode="update", language="zh")` →
-  `openwiki_submit_plan` 只交**需要改的页** → 逐页 `next_page` / `write` / `submit_page` → `openwiki_finish`。
-  终端里等价命令是 `npx -y openwiki@0.9.0 --update`（Ink TUI，需要真终端，非 TTY 会报
-  `Raw mode is not supported`）。
-- **什么时候值得更新**：新增/删除模块、改 `imports` 列表、改 dotfiles 挂载方式、新增已知陷阱 —— 也就是
-  **改动会让人找错文件**的时候。纯参数微调（换包版本、调键位）不必逐页跟进，等攒一批再 update。
-- **证据格式**：claims 一律 `repo://<相对路径>#Lx-Ly`，行号必须真实存在（越界会报
-  `Evidence does not resolve` 而整页提交失败）；不要引用仓库外文件的内容。
-- **第一次生成是 `mode="init"` 的 16 页**，结构见 `openwiki/index.md`；`quickstart.md` 是路由表
-  （按「我想改 X」查文件），新增页面时记得在 `index.md` 与分类 `index.md` 里挂链接。
-- **`mode="update"` 结束时会重写 `AGENTS.md` 的 `OPENWIKI` 块**：整段被换成上游的通用说明，
-  `### 本仓库的具体做法` 与 `### billion-context（上下文压缩）的触发条件` 两小节会被直接删掉
-  （2026-11-16 实测）。所以跑完 openwiki **提交前先 `git diff AGENTS.md`**，被删就从上一个提交里
-  取回来（`git show HEAD:AGENTS.md | sed -n '/^### 本仓库的具体做法/,/^<!-- OPENWIKI…END -->/p'`）。
-  **不要在正文里写出完整的 END 标记**（哪怕包在反引号里）：那两个标记各只允许出现一次，否则下一次
-  `openwiki_begin` 直接报「managed markers are malformed or duplicated」，整个 run 起不来。
-
-### billion-context（上下文压缩）的触发条件
-
-- 阈值是**插件默认值**，本机 `~/.pi/agent/settings.json` 里没有覆盖
-  （只 `"npm:billion-context"` 这一条启用记录）：约 **75%** 上下文窗口时开始提示压缩（下限 45%），
-  **95%** 强制截断兜底；单次折叠的**最小范围 5000 token**，压缩时保留最后 3 条消息 + 约 5000 token 原文。
-- 也就是说：**不用手工管理上下文**，长会话里压缩提示会自己出现（`acp_status` / `acp_cache` 可查账）。
-  这条只影响会话内的对话历史，与 `openwiki/` 无关 —— 两个系统互不依赖。
-
-<!-- OPENWIKI:END -->
+7. **结构变更同步维护参考说明**：增删模块、调整挂载或新增陷阱时，更新本文件的相关段落。
