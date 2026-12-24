@@ -14,6 +14,7 @@
     ../../modules/home/foot.nix
     ../../modules/home/kitty.nix
     ../../modules/home/tmux.nix
+    ../../modules/home/rex.nix
     ../../modules/home/media.nix
     ../../modules/home/devtools.nix
     # python：uv 管解释器 + direnv 的 use_uv 按目录激活 .venv，入口是 py-pin <版本>

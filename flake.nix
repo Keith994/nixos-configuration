@@ -52,6 +52,12 @@
     # Herdr 使用官方 flake 的独立依赖；通过 nix flake update herdr 手动更新。
     herdr.url = "github:herdrdev/herdr";
 
+    # Rex 官方 flake 重打包发布版 Server；用系统的 glibc 和 patchelf。
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Umbriel：noctalia 官方的 wlroots 合成器。只作为 greetd 里的**额外可选测试会话**，
     # 不动 niri 主线（greetd.nix 的 session.default 仍然是 "niri"）。
     # 和 noctalia 一样刻意 **不加** inputs.nixpkgs.follows：上游 flake 自带 nixos-unstable pin，
