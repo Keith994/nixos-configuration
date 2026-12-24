@@ -11,7 +11,10 @@ let
       hash = "sha256-qLi+/YwDNOFLFScAG4VRKQ4SZ/NTApRBKk8tmPp7DDw=";
     };
 
-    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    nativeBuildInputs = [
+      pkgs.autoPatchelfHook
+      pkgs.makeWrapper
+    ];
     buildInputs = [ pkgs.stdenv.cc.cc.lib ];
 
     # 这些库由客户端运行时 dlopen，autoPatchelf 不会从 ELF 的直接依赖里找到它们。
@@ -48,6 +51,11 @@ let
       printf '%s\n' 'channel=nix' > "$out/share/rex-rune/channel"
 
       runHook postInstall
+    '';
+
+    # 仅让 Rex Rune 走 XWayland，绕过原生 Wayland 下 Nvim 普通按键被当作粘贴的问题。
+    postFixup = ''
+      wrapProgram "$out/bin/rex-rune" --unset WAYLAND_DISPLAY --unset WAYLAND_SOCKET
     '';
 
     meta = {

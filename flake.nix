@@ -52,9 +52,9 @@
     # Herdr 使用官方 flake 的独立依赖；通过 nix flake update herdr 手动更新。
     herdr.url = "github:herdrdev/herdr";
 
-    # Rex 官方 flake 重打包发布版 Server；用系统的 glibc 和 patchelf。
+    # 固定 Rex 官方预览版，避免更新锁文件时自动切到下一版。
     rex = {
-      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      url = "https://pkgs.superlogical.com/rex/nix/preview/1.1.0-preview.4.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
