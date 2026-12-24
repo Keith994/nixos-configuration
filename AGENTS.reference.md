@@ -105,7 +105,7 @@ nixfmt <file.nix>
 | --- | --- |
 | `base.nix` | networkmanager、时区、flakes 实验特性、zram + `vm.swappiness`（唯一 swap，见第 8 节第 18 条）、git/neovim、`allowUnfreePredicate`(google-chrome / obsidian / vscode，vscode 当前未启用)、`permittedInsecurePackages`(pnpm-10.34.0，不放行整个 flake 求值失败，见第 8 节第 24 条)；Cachix + 备用镜像 substituter（noctalia 与 CachyOS 内核，后者见第 8 节第 21 条） |
 | `kernel.nix` | CachyOS 内核：`overlays.pinned` + `linuxPackages-cachyos-latest-lto-zen4` + `boot.kernelParams = [ "amd_pstate=active" ]`。**不**替换本仓库 nixpkgs；内核产物走备用镜像缓存，见第 8 节第 21 条 |
-| `ssh.nix` | openssh：密码登录开，root 登录关 |
+| `ssh.nix` | OpenSSH：密码登录开，root 登录关；`programs.mosh` 安装客户端和服务端，复用 OpenSSH 登录，Mosh 的 UDP 60000–61000 仅在 Tailscale 接口放行 |
 | `shell.nix` | 系统层启用 zsh，并把普通用户 shell 设为 zsh（不影响 root） |
 | `fonts.nix` | 字体包都在这：maple-mono.NF-CN（拉丁/终端）、lxgw-wenkai（中文）、nerd-fonts.jetbrains-mono、nerd-fonts.symbols-only。fonts.conf 里点名的 family 必须能在这些包里找到（见第 8 节第 11 条） |
 | `icons.nix` | 图标 / 光标主题包：papirus、adwaita（托盘与 symbolic 图标）、`bibata-cursors`（光标本体，装在 system 级是为了 greeter 用户也解析得到，见第 8 节第 16 条）、glib/gsettings-desktop-schemas |
