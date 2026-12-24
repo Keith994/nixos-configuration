@@ -62,7 +62,10 @@ in
       paths = [ antigravity-cli ];
       nativeBuildInputs = [ pkgs.makeWrapper ];
       postBuild = ''
-        wrapProgram $out/bin/agy --set AGY_CLI_DISABLE_AUTO_UPDATE 1
+        # Linux 上切换账号时，agy 会从 PATH 查找 secret-tool 来访问系统密钥环。
+        wrapProgram $out/bin/agy \
+          --set AGY_CLI_DISABLE_AUTO_UPDATE 1 \
+          --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.libsecret ]}
       '';
     })
   ];
