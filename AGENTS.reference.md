@@ -39,7 +39,7 @@ hosts/nixos-adol/
 home/keith/default.nix        # home-manager 入口：imports 列表 + home.* 基础设置
 modules/nixos/*.nix           # 系统级模块
 modules/home/*.nix            # 用户级模块（home-manager）
-modules/home/ai/*.nix         # AI 工具（dsh / pi / bili / codex）
+modules/home/ai/*.nix         # AI 工具（dsh / pi / codex 等）
 dotfiles/                     # 真实配置文件，按程序分目录
   nvim/  niri/  umbriel/  ghostty/  foot/  tmux/  yazi/  rime/  noctalia/  starship/  fontconfig/  mpv/
 scripts/                      # 手工小工具（nix-update.sh、mqtt.sh、redis.sh），按需软链进 ~/.local/bin
@@ -148,17 +148,16 @@ nixfmt <file.nix>
 | `iot.nix` | 物联网 / 串口 / MQTT / Redis 一组：`mqttui`、`mosquitto`（只要客户端）、**`redis`**（只要 `redis-cli`）、`mbpoll`、`picocom`（keith 不在 `dialout` 组，现在要 sudo）、`socat`。broker 与 Redis server 都不走 NixOS service，统一在 docker 里（见 `deploy/` 那节） |
 | `network.nix` | 网络排查一组：`nmap`（connect 扫描不需要特权）、`iperf3`（只当客户端，5201 没放行）、`grpcurl`。抓包那两个在系统层，见 `modules/nixos/packet-capture.nix` |
 | `browsers.nix` | 两个浏览器：`programs.chromium` + `pkgs.google-chrome`（强制 Wayland 与 fcitx5 IME）；`inputs.zen-browser` 的 `programs.zen-browser` 模块（beta 通道，命令行 `zen-beta`；nixpkgs 里没有这个包，见第 8 节第 12 条）。两个都**没**抢默认浏览器 |
-| `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。代理那三个壳（GUI.for.SingBox / Clash Party / FlClash）的取舍见下两条与第 15 条 |
+| `apps.nix` | 没有 `programs.*` 模块、也不需要额外包装参数的 GUI 应用（obsidian、localsend、telegram-desktop、libreoffice-fresh、cc-switch）+ `pkgsUnstable.emacs-pgtk`、`pkgsUnstable.gui-for-singbox`（代理图形壳，见第 8 节第 15 条）。unfree 的要同步 `base.nix` 的白名单；vscode 当前注释掉了。代理那三个壳（GUI.for.SingBox / Clash Party / FlClash）的取舍见下两条与第 15 条 |
 | `clash-party.nix` | Clash Party 2.0.5（mihomo-party 系，Electron + 内置 Mihomo 内核，gpl3Only）。nixpkgs 没有这个包，自己 pin 上游 amd64 deb（dpkg 解包 + autoPatchelf），可执行名是 `mihomo-party`（另有一条 `clash-party` 软链）。上游 postinst 会 `setuid` 的 `chrome-sandbox` 被删掉（NixOS 不该在用户 profile 里带 SUID helper，Electron 回退到 user namespace sandbox），所以它**只能**用 mixed-port / 系统代理，TUN 要自己声明式补。**当前唯一常驻的代理前端**：`dotfiles/niri/startup.kdl` 里 `spawn-at-startup "clash-party"` |
 | `flclash.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。FlClash 0.9.5（clash-meta / mihomo 系图形壳，Flutter + GTK3，gpl3Plus）。**自己 pin 上游 deb**：26.11 的 `pkgs.flclash` 只有 0.8.92，而 unstable 已经把这个包**删了**（"removed due to low number of users and lack of maintenance"），所以没得选。套路同 `dbx.nix` / `sqlkit.nix`（dpkg 解包 + autoPatchelf + `$ORIGIN` 补回 RUNPATH），见第 8 节第 30 条 |
 | `wechat.nix` | 微信：**包**取自 `pkgsUnstable`（26.11 = 4.1.1.4，unstable = 4.1.1.8），并自己套一层 `symlinkJoin` + `wrapProgram --set QT_IM_MODULE fcitx` —— 少了这个变量一个中文都打不进去（见第 8 节第 19 条） |
 | `fontconfig.nix` | 把 `dotfiles/fontconfig/fonts.conf` 软链到 `~/.config/fontconfig/fonts.conf`（见第 8 节第 11 条） |
 | `t3code.nix` | **当前未 import**（`home/keith/default.nix` 里注释掉了）。T3 Code 0.1.12（t3.codes，coding agent 的 Electron 桌面 GUI）。**自己 pin 上游官方 deb**：nixpkgs（26.11 / nixos-unstable / master）都还停在 0.1.8，而且那条路是从源码构建（fetchPnpmDeps 重拉整个 pnpm store ≈45 分钟，resource-monitor 还要 cargo vendor）。这里 dpkg 解包 + autoPatchelf，保留 deb 的 bundle 布局（只把带空格的 `T3 Code (Beta)` 改成 `t3code`），删掉 `app-update.yml`（store 只读），wrapper 前插 git/gh/codex + `T3CODE_CLOUDFLARED_PATH`，见第 8 节第 36 条 |
-| `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、bili 的托管块）是仓库外手工文件，**不归 HM 管**（见第 5 节表） |
+| `claude.nix` | 两条单文件 out-of-store 软链：`dotfiles/claude/statusline.sh` → `~/.claude/statusline.sh`（状态栏，**费用自己按 DeepSeek 价目算**，见第 8 节第 29 条）、`dotfiles/claude/cn-holidays.txt` → `~/.claude/cn-holidays.txt`（判峰谷用的法定节假日清单，数据文件）。claude-code 本体在 `apps.nix`；它的 `~/.claude/settings.json`（`statusLine.command`、CC Switch 写入的供应商配置）是仓库外运行态，**不归 HM 管**（见第 5 节表） |
 | `cny.nix` | 一条软链：`dotfiles/cny/rate.sh` → `~/.local/bin/cny-rate`（claude 状态栏用的汇率，来源是 DeepSeek 双币价目表隐含的 USD→CNY，每天 09:00 后刷新一次，缓存落 `~/.cache/cny/`，兜底 6.75、可 `CNY_RATE` 覆盖）。pi 的 cny-cost 扩展（footer 额外挂 ¥）已移除 |
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.11 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
-| `ai/billion-context.nix` | `buildNpmPackage` 打包 billion-context 0.1.213（上游只发预编译 dist，锁文件在同名子目录），产出 `bili` / `bili-proxy`；wrapper 只关自更新（`ACP_AUTO_UPDATE=0`），**不**在里面塞代理 —— 上游出口的代理写在仓库外配置文件里，见第 8 节第 31 条 |
 | `ai/codex.nix` | `pkgsUnstable.codex` 覆盖到 0.179.0；`codex` 包装命令在 10800 监听时注入 HTTP(S) 代理及本机绕过变量，供 Codex 和它启动的子进程继承。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
 | `ai/antigravity-cli.nix` | Google **Antigravity CLI**（命令名 `agy`，1.5.22）。和 IDE 是两个独立产品、版本线也不同（IDE 2.x / CLI 1.x）。nixpkgs 里没这个包：自己 pin 上游 flat 二进制（`manifests/linux_amd64.json` → GCS tar，105 MB，tar 内叫 `antigravity`），`autoPatchelfHook` 修 interpreter，安装后改名 `agy`。**不要跑官方 `agy install`**：它会往 `~/.zshrc` / `~/.profile` / `~/.bashrc` / `~/.zprofile` 写 PATH/alias，而这几个是 HM 管的 store 软链，写入必炸（PATH 已由 `home.packages` 提供）。**自更新已在 wrapper 里关掉**（`AGY_CLI_DISABLE_AUTO_UPDATE=1`，store 只读），升级 = 改 version + hash（用 `nix store prefetch-file` 算） |
 
@@ -174,7 +173,7 @@ nixfmt <file.nix>
 | `noctalia/config.toml` | `programs.noctalia.settings` 指向仓库文件，构建期先 `noctalia config validate` 再软链 | 是 |
 | `tmux` | 构建期 `builtins.readFile` 读进配置 | 是 |
 | `starship.toml` | `mkOutOfStoreSymlink` 指向 `dotfiles/starship/starship.toml`：**必须可写**，noctalia 会写穿它；这个运行中的文件**不入库**（`.gitignore` 忽略），手写原始版跟踪在 `dotfiles/starship/starship.toml.orig` | 否，保存即生效（换壁纸会被 noctalia 注入调色板块，见下） |
-| `claude/statusline.sh`、`claude/cn-holidays.txt`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/claude/…`，落点 `~/.claude/statusline.sh` 与 `~/.claude/cn-holidays.txt`；**不**整目录链 `~/.claude`（里面有 projects/sessions/plugins 等运行态，且 `settings.json` 被 bili 写托管块） | 否，保存即生效（Claude Code 下一步刷新就重跑脚本）；节假日清单在**下一次状态栏刷新**时生效，但缺这个文件时脚本不会报错，只是节假日按工作日算 |
+| `claude/statusline.sh`、`claude/cn-holidays.txt`（单文件） | `mkOutOfStoreSymlink` 指向 `~/nix-config/dotfiles/claude/…`，落点 `~/.claude/statusline.sh` 与 `~/.claude/cn-holidays.txt`；**不**整目录链 `~/.claude`（里面有 projects/sessions/plugins 等运行态，且 `settings.json` 需供 CC Switch 写入） | 否，保存即生效（Claude Code 下一步刷新就重跑脚本）；节假日清单在**下一次状态栏刷新**时生效，但缺这个文件时脚本不会报错，只是节假日按工作日算 |
 | `cny/rate.sh`（单文件） | 落到 `~/.local/bin/cny-rate`。汇率缓存在 `~/.cache/cny/`（仓库外） | 否，保存即生效 |
 | `rime` | 自定义 activation 拷贝（见第 6 节） | 是 |
 | `gh/config.yml` | **不在仓库里**：`xdg.configFile."gh/config.yml".enable = mkForce false`，由 gh 自己写 `~/.config/gh/config.yml`（仓库外、完全可写）。默认值不丢（`editor` 空 → 回退 `$EDITOR`=nvim） | 是（改的是 HM 开关），之后改 gh 配置只需 `gh config set` |
@@ -1006,25 +1005,10 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - `libsecret` 不在 NEEDED 里但必须给：`flutter_secure_storage` 是 dlopen 用的（存订阅 / 口令），
       缺了会在保存凭据时报错，不是启动就崩。
 
-31. billion-context（`modules/home/ai/billion-context.nix`）的**上游出口默认是 direct**，这点和别的程序不一样：
-    - 症状：pi / claude 里报 `502 "acp-proxy failure: upstream-timeout ETIMEDOUT api.openai.com"`（或 api.anthropic.com），
-      而同一台机器的 `curl` 走 10800 明明通 —— **不是网络问题**；
-    - 根因：上游刻意把 `upstreamProxyMode` 默认成 `direct`（#346/#357），而解析顺序里
-      `proxy = BILI_UPSTREAM_PROXY ?? (direct ? "" : …)`：mode 是 direct 时**顶层 `proxy` 和
-      `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` 全都不读**。所以「进程里明明有代理变量」不等于 bili 会用；
-    - 还有个容易误判的点：launcher 派生 daemon 时 `stripInheritedProxy` 会把标准代理变量**剥掉**
-      （只留 `BILI_INHERITED_*` 一份快照），所以 `export HTTPS_PROXY` 再 `bili` 也带不进去；
-    - **本仓库的口径：代理写在仓库外配置文件，不进 flake**。`~/.config/billion-context/billion-context.json` 里
-      加一行 `"upstreamProxy": "http://127.0.0.1:10800"` 即可 —— 有它时 mode 自动算成 `manual`，
-      `bili` 派生的 launcher / daemon 与 pi 的**进程内**引擎（`BILLION_CONTEXT_PROXY=http://billion-context.inline`，
-      不起独立端口，读同一份 fileConfig）都吃这一条，所以不用给 `bili` 或 `pi` 套 wrapper；
-      代价是这台机器的该文件不进版本库，换机器要自己补（同第 1 条的其它仓库外文件）；
-    - 等价写法备份：命令行 `bili -F http://127.0.0.1:10800 <client>`（`-F` 必须写在 client 名**之前**，留给临时排查），
-      或 env `BILI_UPSTREAM_PROXY` / `BILI_UPSTREAM_PROXY_MODE=auto`（后者让 direct 改成回落到标准代理变量）；
-      优先级 env > Web UI manual > 顶层 `proxy`，所以临时想换出口用 env 覆盖就行；
-    - 细节：必须是 `http://`（SOCKS5 会被拒，clash 的 mixed-port 本身就吃 http）；指回 bili 自己端口会被
-      当成环路忽略；空字符串 = 显式 direct。配置在**启动时**读，改完要重开那次 launch（`bili pi` 每次起新实例，
-      不用管其它已经跑着的 daemon）。
+31. CC Switch 由 `modules/home/apps.nix` 用 `pkgs.cc-switch` 安装。Claude Code 的供应商以 CC Switch 为准；
+    `~/.cc-switch/` 和 `~/.claude/settings.json` 均在仓库外，不交给 Nix/HM，以免凭据进入 Nix store 或覆盖运行时改动。
+    已迁移的 Claude 专用项不要再从 `~/.ai-api.zsh` 导出；其他工具仍可能依赖该文件。
+    本机不再安装 Bili 或启用其客户端接入；直接启动客户端，不用 Bili 包装。
 
 32. ToDesk（`modules/nixos/todesk.nix`）：**自己 pin 5.2.3.0**（nixpkgs 只有 4.7.2.0）。
     - 为什么升 5.x：4.7.2.0 的被控端只抓 X11，本机 niri/Wayland 被控进来是黑屏；5.2.3.0

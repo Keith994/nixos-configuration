@@ -3,6 +3,9 @@
 /dotfiles/nvim/lua/plugins/dbs_url/
 # 本地 API key 文件（shell.nix 里 source 的是仓库外的 ~/.ai-api.zsh）
 **/.ai-api.zsh
+
+# CC Switch 的供应商数据库含凭据，只放在用户目录。
+**/.cc-switch/
 .env
 .env.*
 *.local

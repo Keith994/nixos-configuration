@@ -123,12 +123,8 @@ in
       bindkey '^I' fzf-tab-complete
 
       # ── pi 的代理 ────────────────────────────────────────────────
-      # 模型请求那层不用管：billion-context 扩展在 pi 进程内起代理，读自己的文件
-      # 配置（~/.config/billion-context/billion-context.json 的 upstreamProxy）。
-      # 这里补的是 pi 自己的 HTTP：`pi install/update`、web 工具、pi-subs-usage，
-      # 以及它 bash 工具里起的 git/npm/uv。pi 用 undici 的 EnvHttpProxyAgent，
-      # 只认环境变量；而 NO_PROXY 为空时它是「全部走代理」（连 127.0.0.1 上的
-      # bili 端口都会被塞进 clash），所以两个必须一起给。
+      # pi 的 HTTP 请求（模型、工具和 `pi install/update` 等）及子进程继承代理环境。
+      # NO_PROXY 与代理变量一起给，避免本地服务请求被转发进 clash。
       # 探测用 zsh/net/tcp（zsh 不支持 bash 那个 /dev/tcp），10800 没起就直连，
       # 免得代理没开时 pi install 直接连接失败。
       pi() {

@@ -25,7 +25,6 @@
     ../../modules/home/rime.nix
     ../../modules/home/ai/deepseek-harness.nix
     ../../modules/home/ai/pi.nix
-    ../../modules/home/ai/billion-context.nix
     # codex：OpenAI 官方 coding agent，`codex login` 走 ChatGPT Plus 订阅额度（不占 API 计费）。
     ../../modules/home/ai/codex.nix
     # Antigravity CLI（`agy`）：Google 的 agent-first coding agent，和 IDE 是两条产品线，
@@ -44,8 +43,8 @@
     ../../modules/home/clash-party.nix
     # stablyai/orca：固定上游 Linux deb 的 Electron AI agent IDE（命令 `orca-ide`）。
     ../../modules/home/orca.nix
-    # 只挂 ~/.claude/statusline.sh 这一条软链：claude-code 本体在 apps.nix，
-    # 它的 settings.json 是仓库外手工文件（bili 会写托管块），不归 HM 管。
+    # 只挂 Claude Code 状态栏和节假日清单；本体与 CC Switch 在 apps.nix，
+    # settings.json 留给 Claude Code 和 CC Switch 在运行时写入。
     ../../modules/home/claude.nix
     # 人民币汇率脚本（~/.local/bin/cny-rate），claude 状态栏用；pi 的 cny-cost 扩展已移除，
     # 见 modules/home/cny.nix。

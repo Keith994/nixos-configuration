@@ -79,7 +79,7 @@ if [ -n "$used" ]; then
   out+=" ${SEP} ${ctxc}${bar}${R} ${ctxc}${pct}%${R}${DIM}${tokens}${R}"
 fi
 
-# ---- 缓存命中率（bili/原生 prompt cache）----
+# ---- 缓存命中率（原生 prompt cache）----
 if [ -n "$hit" ]; then
   hitp=$(awk -v v="$hit" 'BEGIN{ if (v<=1) printf "%.0f", v*100; else printf "%.0f", v }')
   out+=" ${DIM}cache ${hitp}%${R}"

@@ -16,6 +16,9 @@
     # opencode 改由上游 flake 提供，见 ai/opencode.nix，避免与 nixpkgs 版本冲突。
     # vscode
 
+    # 供应商配置和凭据由 CC Switch 写进用户目录，不交给 Nix 管理。
+    cc-switch
+
     # t3code 不在这个文件里：nixpkgs 只有 0.1.8（且要从源码 pnpm/cargo 构建），
     # 这里 pin 上游 0.1.12 的官方 deb，见 modules/home/t3code.nix。
 
