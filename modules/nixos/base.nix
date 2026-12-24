@@ -9,6 +9,7 @@
   networking.firewall.allowedTCPPorts = [
     53317
     8080 # scet-restore hub（UI + agent 接口）
+    18080 # 与 8080 一样放行入站 TCP
     8081 # scet-restore agent /healthz
     33060 # socat 转发到本机 MySQL 3306，供外部测试机连 scet-edge/go-view
   ];
