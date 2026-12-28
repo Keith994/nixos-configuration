@@ -25,7 +25,7 @@
 - **Noctalia**：只忽略实际生成的主题路径，不能用 `**/noctalia*`。全新 clone 后先运行主题以生成 include。继续跟踪 `dotfiles/ghostty/config` 和 `dotfiles/starship/starship.toml.orig`；Starship 运行文件只在缺失时播种，Noctalia state 优先于仓库默认值。
 - **flake、内核与工具链**：保留第 1 节各输入的 follows 取舍；单包 unstable 用独立 `pkgsUnstable`，不全局 overlay 或放开 unfree。CachyOS 用 `overlays.pinned`，不改 `overlays.default`；zram 是唯一 swap，不为此改分区。Rust 用 rustup，多版本 Python 用 uv，保留 `pnpm_10` 的 insecure 放行。
 - **网络与桌面**：仅 Clash Party 常驻（10800），SmartDNS 的 TCP/UDP 只绑 `127.0.0.1:53`，保留 Tailscale 的 `--accept-dns=false`。微信只在 wrapper 设 `QT_IM_MODULE=fcitx`；保留 `/share/fcitx5`。niri ScreenCast 只为该接口指定 wlr。fontconfig 使用已安装的 family、`qual="first"`、中文组先于拉丁组。
-- **DSH**：fnm 官方 Node 与 `pnpmOnly` 不能换普通 nixpkgs Node/pnpm。升级前核对插件 peer；Web 由 user systemd 管 3080，用 `dsh-web-url`，不重复启动（见第 7 节）。
+- **DSH**：fnm 官方 Node 与 `pnpmOnly` 不能换普通 nixpkgs Node/pnpm。升级前核对插件 peer；Web 默认不自启，按需用 user systemd 启动（端口 3080），再用 `dsh-web-url` 打开（见第 7 节）。
 - **私有文件**：`~/.ai-api.zsh`、`~/.config/git/local.conf`、`~/.config/nixos/extra-hosts`、`dotfiles/nvim/lua/plugins/dbs_url/` 不入库。
 
 ## 2. 目录结构
@@ -257,14 +257,12 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 - `pnpmOnly` 是用 `symlinkJoin` 去掉 `pkgs.pnpm` 自带可执行文件（`node`/`npx`/`corepack`）、只留
   `bin/pnpm`、`bin/pnpx` 的包装，避免它按 PATH 顺序遮蔽 fnm 给出的 node（pnpm 在 dsh 进程里跑）——
   **不要**图省事直接写 `pnpm`。
-- **`dsh web` 常驻走 systemd user 服务，不是前台手动起**：DSH 本身没有 daemon / service 模式，
-  `systemd.user.services.dsh-web` 跑 `dsh-web` wrapper（`dsh web --no-open --port 3080`），
-  `Restart = on-failure`、挂 `graphical-session.target`（机器开了 linger，挂 `default.target` 会在
-  登录前启动、那时代理还没起来；niri / umbriel 两个会话都会拉起这个 target）。wrapper 在启动前最多等
-  60s 让 `127.0.0.1:10800` 进入监听，再决定是否注入代理环境（等不到就直连）。启动 URL 带
-  **每个进程一次性** token，用 `dsh-web-url` 从 `journalctl --user -u dsh-web.service` 取最新
-  一条并 `xdg-open`（加 `--print` 只打印）。手动再起一个 `dsh web` 会端口冲突，先
-  `systemctl --user stop dsh-web`；换进程后旧页面里的 cookie 失效，要重新用 `dsh-web-url` 打开。
+- **`dsh web` 默认不自启**：保留 systemd user 服务，需要时用 `systemctl --user start dsh-web` 启动，
+  用 `systemctl --user stop dsh-web` 停止。服务仍随 `graphical-session.target` 停止，失败时自动重启。
+  `dsh-web` wrapper 在启动前最多等 60s 让 `127.0.0.1:10800` 进入监听，再决定是否注入代理环境
+  （等不到就直连），然后运行 `dsh web --no-open --port 3080`。启动 URL 带**每个进程一次性** token，
+  用 `dsh-web-url` 从 `journalctl --user -u dsh-web.service` 取最新一条并打开（加 `--print` 只打印）。
+  不要同时启动前台实例，以免端口冲突；换进程后旧页面里的 cookie 失效，要重新用 `dsh-web-url` 打开。
 - **代理只在启动时读一次**：交互式 zsh 的 `dsh()` 函数（`modules/home/shell.nix`，与 `pi()` /
   `opencode()` 同一套探测）在 10800 监听时注入 `http_proxy/https_proxy/all_proxy` 加大写变量和
   `NO_PROXY`，否则直连；服务侧由 `dsh-web` wrapper 自己做同样的探测。DSH 不读系统代理，改端口或

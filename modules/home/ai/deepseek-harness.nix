@@ -102,13 +102,9 @@ let
     '';
   };
 
-  # `dsh web` 没有内置 daemon / service 模式，用 systemd user 服务常驻。登录时
-  # Clash Party 通常还没起来，所以先最多等 60s 让 mixed-port 10800 进入监听，再
-  # 决定是否注入代理环境；等不到就直连启动（DeepSeek 官方 API 直连可用，只有
-  # web_fetch / web_search 这类需要过墙的请求会失败）。
-  #
-  # --no-open：服务在登录早期由 systemd 拉起，没有可靠的合成器/浏览器环境；
-  # 启动 URL 带一次性 token，从 journal 取（见下面的 dsh-web-url）。
+  # `dsh web` 由 systemd user 服务按需运行。启动时最多等 60s 让 mixed-port
+  # 10800 进入监听，再决定是否注入代理环境；等不到就直连启动。
+  # --no-open：服务不直接打开浏览器，用 dsh-web-url 从 journal 取带 token 的启动 URL。
   dshWeb = pkgs.writeShellApplication {
     name = "dsh-web";
     runtimeInputs = [ pkgs.coreutils pkgs.netcat ];
@@ -180,10 +176,7 @@ in
   home.file.".dsh/AGENTS.md".source =
     config.lib.file.mkOutOfStoreSymlink "${config.xdg.dataHome}/deepseek-harness/AGENTS.md";
 
-  # 常驻 Web UI。挂 graphical-session.target 而不是 default.target：这台机器开了
-  # linger（user manager 随开机启动），挂 default.target 会在登录前就起来 —— 那时
-  # Clash Party 还没被 niri / umbriel 拉起来，代理探测必然落空，进程只能直连到最后。
-  # 两个会话都会拉起 graphical-session.target，随会话停止也一起收掉。
+  # Web UI 默认不自启，只在需要时手动启动；仍随图形会话停止。
   # 端口被手动实例占用时 systemd 会按默认 StartLimit 重试几次后放弃，不会无限刷。
   systemd.user.services.dsh-web = {
     Unit = {
@@ -199,6 +192,5 @@ in
       Restart = "on-failure";
       RestartSec = "5s";
     };
-    Install.WantedBy = [ "graphical-session.target" ];
   };
 }
