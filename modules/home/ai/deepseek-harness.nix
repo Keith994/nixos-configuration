@@ -75,7 +75,7 @@ let
     '';
   };
 
-  dsh = dshFor "0.3.0-rc.4";
+  dsh = dshFor "0.4.0-rc.1";
 
   dshTuiVersion = "0.21.3";
   dshTuiLauncher = pkgs.runCommand "dsh-tui-launcher-${dshTuiVersion}" {
@@ -90,7 +90,7 @@ let
 
   dshTui = pkgs.writeShellApplication {
     name = "dsh-tui";
-    # TUI 0.21.3 的 peer 支持到 rc.2；单独使用兼容内核和数据目录，避免与 Web 的 rc.4 混用。
+    # TUI 0.21.3 的 peer 支持到 0.3.0-rc.2；保留独立内核和数据目录，不随 CLI / Web 升级。
     runtimeInputs = [ (dshFor "0.3.0-rc.2") pkgs.fnm pnpmOnly ];
     text = ''
       export DSH_HOME="${config.xdg.dataHome}/deepseek-harness-tui"
