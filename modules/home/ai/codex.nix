@@ -1,28 +1,43 @@
-{ pkgs, pkgsUnstable, ... }:
+{ pkgs, ... }:
 
 let
   # codex（OpenAI 官方 coding agent）：走「Sign in with ChatGPT」，吃的是 Plus 订阅额度，
   # 不需要 API key、也不按量计费 —— 想在 Claude Code 之外用 GPT 侧模型，这是唯一合规路径
   # （Claude Code 只能接 Anthropic Messages 协议的端点，ChatGPT Plus 没有这种出口）。
   #
-  # 沿用 pkgsUnstable 的打包逻辑，只把 Codex 更新到 0.179.0。
-  # 这几个值取自 nixpkgs 对该版本的打包记录；避免为一个 CLI 更新整份 unstable 输入。
-  # 覆盖后不再命中原版 0.177.4 的缓存，首次构建可能需要编译 Rust。
+  # 固定 OpenAI 官方 Linux x86_64 musl 预编译包，升版只更新版本和归档哈希，不编译 Rust。
   #
   # `codex login` 之后凭证写 `~/.codex/auth.json`，模型 / 审批模式等偏好写
   # `~/.codex/config.toml` —— 两者都是仓库外的运行态（auth.json 含 token），不进版本库、
   # 也不由 HM 管；换机器重跑一次 `codex login` 即可。
   # 和 pi 一样，它读项目根的 AGENTS.md，不需要额外配置就能吃上本仓库的约定。
-  codexPackage = pkgsUnstable.codex.overrideAttrs (finalAttrs: {
+  codexPackage = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "codex";
     version = "0.179.0";
-    buildCommit = "def35dcf1e9d26e96d542cbe87d9db15d088cb6b";
-    src = pkgsUnstable.fetchFromGitHub {
-      owner = "openai";
-      repo = "codex";
-      rev = finalAttrs.buildCommit;
-      hash = "sha256-TXyJ7yfTp+hUZq0/7djwULjuhhJlfwqnyLkERGzMG1s=";
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/openai/codex/releases/download/rust-v${finalAttrs.version}/codex-package-x86_64-unknown-linux-musl.tar.gz";
+      hash = "sha256-QVvdEVKZm21Uw2mG+48Lb88O1t/R/eq28xNyc88es88=";
     };
-    cargoHash = "sha256-eiAMnE6RaK460fMjfj/slbeb/56I/XfQ2gDLvv2NGE0=";
+
+    dontUnpack = true;
+    dontBuild = true;
+    # 保留官方包的相对目录和二进制，Codex 会按此布局找辅助程序和资源。
+    dontFixup = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p "$out"
+      tar -xzf "$src" -C "$out"
+      chmod 0755 "$out/bin/codex" "$out/bin/codex-code-mode-host" "$out/codex-path/rg"
+      for helper in "$out/codex-resources/bwrap" "$out/bin/codex-exec-server"; do
+        if [ -f "$helper" ]; then
+          chmod 0755 "$helper"
+        fi
+      done
+      runHook postInstall
+    '';
+
+    meta.platforms = [ "x86_64-linux" ];
   });
 
   codexWrapped = pkgs.writeShellScriptBin "codex" ''
