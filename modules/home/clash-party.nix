@@ -52,6 +52,10 @@ let
       pkgs.libXtst
     ];
 
+    # ANGLE 在运行时 dlopen 原生 libEGL.so.1，不在 ELF 的 NEEDED 里。
+    # 给主程序和内置的 ANGLE 动态库都补搜索路径，保留原有库的优先级。
+    appendRunpaths = [ "${pkgs.lib.getLib pkgs.libglvnd}/lib" ];
+
     dontConfigure = true;
     dontBuild = true;
     dontStrip = true;
