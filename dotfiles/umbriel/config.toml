@@ -32,6 +32,7 @@ autostart = [
   "noctalia-proxy",
   # "FlClash",
   "foot --server",
+  "mosh-server new -s -l LANG=en_US.UTF-8",
 ]
 
 xwayland_native_resolution = false
