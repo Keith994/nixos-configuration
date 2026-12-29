@@ -13,6 +13,7 @@
     ../../modules/home/ghostty.nix
     ../../modules/home/foot.nix
     ../../modules/home/kitty.nix
+    ../../modules/home/kero.nix
     ../../modules/home/tmux.nix
     ../../modules/home/rex.nix
     ../../modules/home/media.nix
