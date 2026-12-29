@@ -49,5 +49,6 @@
     ncdu
     imagemagick
     wtype
+    tuios
   ];
 }
