@@ -28,6 +28,7 @@
     ../../modules/home/ai/deepseek-harness.nix
     ../../modules/home/ai/jcode.nix
     ../../modules/home/ai/pi.nix
+    ../../modules/home/ai/pi-web.nix
     # codex：OpenAI 官方 coding agent，`codex login` 走 ChatGPT Plus 订阅额度（不占 API 计费）。
     ../../modules/home/ai/codex.nix
     # Antigravity CLI（`agy`）：Google 的 agent-first coding agent，和 IDE 是两条产品线，
