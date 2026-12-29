@@ -127,7 +127,7 @@ nixfmt <file.nix>
 | 文件 | 作用 |
 | --- | --- |
 | `shell.nix` | zsh：fzf-tab、自动建议、语法高亮、history、别名 `nr/nb/nc/nu/nup/nixcfg`（`nr`/`nb`/`nu`/`nup` 包了代理，`nc` 刻意没包）；`pi` / `opencode` / `dsh` 三个 zsh 函数按 10800 是否在监听给它们注入代理环境（其他进程不受影响）；末尾 `source ~/.ai-api.zsh`（仓库外密钥）；`home.sessionPath` 前插 `~/.local/share/npm-global/bin`（qmd，见第 27 条） |
-| `cli.nix` | fzf、zoxide、eza、bat、direnv(+nix-direnv)，以及 ripgrep/fd/jq/htop/btop 等 |
+| `cli.nix` | fzf、zoxide、eza、bat、direnv(+nix-direnv)，以及 ripgrep/fd/jq/htop/btop 等；TUIOS 用 `pkgs.tuios` 安装，手动运行 `tuios`，不配置自启动 |
 | `open.nix` | 终端的 `open`（`writeShellApplication`）：按 MIME 挑程序 —— 目录→yazi、URL→xdg-open、`text/*` 与源码→nvim(前台)、图片→imv、音视频→mpv、PDF→zathura/mupdf/okular、Office→libreoffice，其余兜底 xdg-open。**程序一律按 PATH 探测、不写进 `runtimeInputs`**（nvim/mpv/imv/yazi 由别的模块装，重复声明会多拉闭包，且 mpv 会绕开 `media.nix` 那个挂了 mpris 的 override）。不直接 alias 到 `xdg-open` 的原因：`~/.config/mimeapps.list` 是仓库外手工文件，里面只有 `image/*`→imv 和 http(s)→Chrome，`text/plain` / Office / pdf 都没默认项（见第 8 节第 10 条） |
 | `git.nix` | `programs.git`：main 分支、fetch.prune、editor=nvim、ignore 规则；身份信息从 `~/.config/git/local.conf` include。外加 `programs.gh`（GitHub CLI）：`gitCredentialHelper` 让 https 远程 push/pull 复用 gh 的 token；`package` 换成 `writeShellApplication` wrapper —— **10800 在监听时**才注入 `HTTPS_PROXY`/`HTTP_PROXY`（gh 是 Go 程序，不读 git 的 `http.proxy`，直连时也能用），否则直连。HM 会**无条件**生成 store 版的 `~/.config/gh/config.yml`（`gh config set` 因此报 read-only），这里用 `xdg.configFile."gh/config.yml".enable = mkForce false` 把管理整个关掉 —— gh 自己写 `~/.config/gh/{config,hosts}.yml`，**都不入库**（aliases 会带私有仓库名、hosts 是明文 token） |
 | `starship.nix` | starship 提示符；`~/.config/starship.toml` 是指向 `dotfiles/starship/starship.toml` 的 out-of-store 软链（**必须可写**：noctalia 每次换壁纸都往里注入调色板块，所以那个文件被忽略、手写原始版跟踪在 `starship.toml.orig`；activation 在它缺失时从 `.orig` 播种）；`configPath` 必须与文件落点一致（见第 8 节第 2 条） |
@@ -135,6 +135,7 @@ nixfmt <file.nix>
 | `ghostty.nix` | ghostty（包取 `inputs.ghostty` 上游 flake，不走 nixpkgs）+ zsh 集成；整个 `dotfiles/ghostty` **目录** out-of-store 软链（config 里的相对路径 `shader/`、`themes/` 和 noctalia 写的 `themes/noctalia` 都得落在仓库里，见第 5、8 节；上游 flake 的黑屏历史见第 8 节第 6 条） |
 | `foot.nix` | 装 `foot` / `footclient`，整个 `dotfiles/foot` 目录 out-of-store 软链到 `~/.config/foot`；server 由 niri 启动项拉起（见第 8 节第 13 条） |
 | `kitty.nix` | kitty 终端（`dotfiles/niri/keys.kdl` 的 `Mod+Shift+Return` 启的就是它）：**自己 pin 上游 Release**（当前 0.51.1；26.11 = 0.49.1、unstable = 0.51.0），`overrideAttrs` 只换 `version` / `src` / `goModules.vendorHash`，nixpkgs 那三个 patch 在 0.51.1 上仍打得上。**不用** `programs.kitty` 模块（它无条件写 `~/.config/kitty/kitty.conf`，与整目录软链冲突），改成 `home.packages` + `xdg.configFile."kitty"` 整目录 out-of-store 软链。配置逐条对着 `dotfiles/ghostty/config` 翻，差异见第 8 节第 38 条 |
+| `kero.nix` | Kero 用户级桌面终端，固定上游 amd64 DEB；保留附带的字体和 `libghostty-vt.so`，用 ELF 运行时搜索路径提供 GTK / WebKitGTK。只用 `pkgsUnstable.patchelf`（0.19.3）先改 ELF 解释器、再设 RUNPATH，不用 `autoPatchelfHook`。稳定版 0.15.2 即使分两步仍把 `.dynamic` 移到不可写段，导致 glibc 在 `dl_main` 崩溃。应用菜单和 `kero` 命令共用入口，不必在应用内安装 CLI；不改默认终端，不配置自启动。升级改 `version` 和 `hash`，再跑 `nr`，不走应用内更新。 |
 | `tmux.nix` | tmux，配置用 `builtins.readFile ../../dotfiles/tmux/tmux.conf` |
 | `rex.nix` | Rex Server 在 `flake.nix` 固定官方预览版，由 Home Manager 以当前用户运行，只监听本机 Unix socket；Rex Rune 固定上游 x86_64 发布 tarball（`autoPatchelfHook`），CLI 和桌面入口均走 `rex-rune` wrapper，仅对该客户端移除 `WAYLAND_DISPLAY` / `WAYLAND_SOCKET`，用 XWayland 绕过原生 Wayland 下 Nvim 普通按键被当作粘贴的问题。生效用 `nr`；更新服务端先改 flake URL 再跑 `nu rex`，更新客户端改 `version` 和 `hash`。 |
 | `media.nix` | 看图 / 标注 / 播放一组：`pkgs.mpv.override`（挂 `mpvScripts.mpris`，让 noctalia 的媒体组件/媒体键能看到它）+ `dotfiles/mpv/{mpv.conf,input.conf}` 两个**单文件** out-of-store 软链（不整目录链：mpv 往 `~/.config/mpv/watch_later/` 写进度）；`programs.imv`（深色底 + 浮层 + vim 的 `n`/`N` 翻图。**没**配默认打开方式：`~/.config/mimeapps.list` 是仓库外的手工文件，要改直接 `xdg-mime default imv.desktop image/png`）；`programs.satty`（截图标注，只打开已有图片）+ `wl-clipboard`（satty 的 `copy-command` 要 `wl-copy`，顺便给终端用）—— `Mod+Shift+A` 走 `dotfiles/niri/scripts/satty-last.sh` 标注最新一张截图（见第 8 节第 5 条）；`pkgs.mpvpaper` + `pkgs.procps`（视频壁纸，手动开关，见第 8 节第 20 条） |
@@ -160,7 +161,8 @@ nixfmt <file.nix>
 | `ai/deepseek-harness.nix` | 打包 `dsh` 命令（见第 7 节） |
 | `ai/jcode.nix` | jcode：固定上游 x86_64 Linux tar 包，安装其中的 ELF，`autoPatchelfHook` 修正 glibc 解释器。关闭自动更新，升级改 version + hash 后 rebuild |
 | `ai/pi.nix` | `pkgsUnstable.pi-coding-agent`（26.11 只有 0.75.4，unstable 是 1.5.0；见第 8 节第 17 条）。只装本体：pi 的包 / 技能 / 扩展全走 `pi install`，落在仓库外 `~/.pi/agent/`（`settings.json` 的 `packages`），不入库 |
-| `ai/codex.nix` | `pkgsUnstable.codex` 覆盖到 0.179.0；`codex` 包装命令在 10800 监听时注入 HTTP(S) 代理及本机绕过变量，供 Codex 和它启动的子进程继承。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
+| `ai/pi-web.nix` | `agegr/pi-web` 的独立 Pi 网页界面（不是 Pi 扩展）。Home Manager 提供 `pi-web` 命令，首次启动用 `npm exec` 将固定版本的 `@agegr/pi-web` 下载到用户缓存，不全局安装或运行依赖安装脚本。自带 Pi SDK，共用本机 Pi 的配置与会话；默认 `http://127.0.0.1:30141`，不自启动、不配置远程访问。默认无密码，不要直接暴露到公网。升级改 `version` 后跑 `nr`。 |
+| `ai/codex.nix` | 固定 OpenAI 官方 Linux x86_64 musl 预编译包 0.179.0，保留归档目录布局；升版更新 `version` 和归档的 SHA-256 `hash`，无需编译 Rust 或更新 `flake.lock`。`codex` 包装命令在 10800 监听时注入 HTTP(S) 代理及本机绕过变量，供 Codex 和它启动的子进程继承。凭证 `~/.codex/auth.json`、偏好 `~/.codex/config.toml` 都是仓库外运行态，不归 HM 管 |
 | `ai/antigravity-cli.nix` | Google **Antigravity CLI**（命令名 `agy`，1.5.22）。和 IDE 是两个独立产品、版本线也不同（IDE 2.x / CLI 1.x）。nixpkgs 里没这个包：自己 pin 上游 flat 二进制（`manifests/linux_amd64.json` → GCS tar，105 MB，tar 内叫 `antigravity`），`autoPatchelfHook` 修 interpreter，安装后改名 `agy`。**不要跑官方 `agy install`**：它会往 `~/.zshrc` / `~/.profile` / `~/.bashrc` / `~/.zprofile` 写 PATH/alias，而这几个是 HM 管的 store 软链，写入必炸（PATH 已由 `home.packages` 提供）。**自更新已在 wrapper 里关掉**（`AGY_CLI_DISABLE_AUTO_UPDATE=1`，store 只读），升级 = 改 version + hash（用 `nix store prefetch-file` 算） |
 
 ## 5. dotfiles 的挂载方式（决定改完要不要 rebuild）
@@ -241,14 +243,14 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 
 `modules/home/ai/deepseek-harness.nix` 用 `writeShellApplication` 包装 `dsh`：
 
-- 版本 **pin** 在 `@deepseek-ai/dsh@0.3.0-rc.2`（`npx --package=...`）。升级 = 改这一行 + rebuild +
-  **检查并按需升级插件**（见下面陷阱 2）；
+- CLI / Web **pin** 在 `@deepseek-ai/dsh@0.4.0-rc.1`（`npx --package=...`）。升级 = 改模块中的版本 + rebuild +
+  **检查并按需升级插件**（见下面陷阱 2）。`dsh-tui` 0.21.3 继续使用独立的 `0.3.0-rc.2` 内核和数据目录；
 - runner 用 `node --expose-internals` 启动由 `$(command -v dsh)` 解析出的真实入口；
 - 设置 `DSH_HOME = ${xdg.dataHome}/deepseek-harness`；
 - 用户指令有两层：跨客户端默认值改 `~/.agents/AGENTS.md`；DSH 专用的团队工具和 `.docs/` 记录规则改 `dotfiles/dsh/agent-rules.md`。模块把 `$DSH_HOME/AGENTS.md` 链到仓库文件，`~/.dsh/AGENTS.md` 是其兼容入口；后续修改正文无需 rebuild。
 - **node 由 fnm 提供，wrapper 不自己装 node**：`runtimeInputs` 里只有 `fnm`、`coreutils`、`pnpmOnly`、
   `gcc`、`python3`、`gnumake`；真正的 node 是 `fnm exec --using="$DSH_NODE_VERSION" -- …` 放进 PATH 的
-  官方 node（默认 `DSH_NODE_VERSION=26`，现在解析到 fnm 的 v26.10.0）。`npx` 和 runner 里的 `node`
+  官方 node（默认 `DSH_NODE_VERSION=26`；CLI / Web 走 Node 26 时要求至少 v26.13.1，版本过低就运行 `fnm install 26`）。`npx` 和 runner 里的 `node`
   都在**同一个** fnm 上下文里解析，所以不取决于调用者 PATH 上是什么 node —— 为什么非得是官方构建的
   node，见下面「两个版本陷阱」第 1 条；
 - `gcc` / `python3` / `gnumake` 给 node-gyp 用：像 `dsh-better-sidebar` 依赖的 `node-pty` 这类包要在
@@ -298,7 +300,7 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
 
    09-30 那次 `0.1.5-rc.1 → 0.2.0-rc.2` 的 bump 就是这样把 09-15 装的一批插件全废掉的（它们 peer 指
    `^0.1.5-rc.1`）。升/降 runtime 之后要检查插件兼容性。以下是与 `0.2.2-rc.5` 对齐的历史记录
-   （2026-12-10 查证），**不代表兼容当前的 0.3.0-rc.2**：
+   （2026-12-10 查证），**不代表兼容当前的 0.4.0-rc.1**：
 
    ```bash
    dsh plugin --profile web add \
@@ -503,7 +505,9 @@ noctalia 的主题模板会往上面这些 out-of-store 目录里**写**文件�
     - `modules/home/clash-party.nix` 装的 **Clash Party** 是现在唯一常驻的那个：`startup.kdl` 里
       `spawn-at-startup "clash-party"`（可执行名其实是 `mihomo-party`，`clash-party` 是指向它的软链），
       另外两个壳的启动行都注释掉了 —— 别同时开两个（TUN 与路由规则会互抢）。它自带 Mihomo 内核，
-      但上游 deb 的 `chrome-sandbox` 在打包时删了（不带 SUID），所以**只能**用 mixed-port / 系统代理；
+      但上游 deb 的 `chrome-sandbox` 在打包时删了（不带 SUID），所以**只能**用 mixed-port / 系统代理。
+      ANGLE 用 `dlopen` 加载 `libEGL.so.1`，不是 ELF 的 NEEDED 依赖；用 `appendRunpaths` 给可执行文件和动态库补上
+      `libglvnd`，不改全局库搜索路径，也不禁用 GPU。
       它的 mixed-port 默认 7890，必须在它自己界面里改成 **10800**（否则 `vpn` 别名 / noctalia-proxy /
       smartdns 的海外 DoH 就指着没人监听的端口了）；这个端口与订阅都是运行态设置（Electron 的
       userData 目录，不在仓库里），换机器要手动设。
