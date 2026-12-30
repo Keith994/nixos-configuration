@@ -8,6 +8,11 @@ on   = "<A-d>"
 run  = "plugin diff"
 desc = "Diff the selected with the hovered file"
 
+[[mgr.prepend_keymap]]
+on   = "<C-l>"
+run  = 'shell -- bash "${XDG_CONFIG_HOME:-$HOME/.config}/yazi/send-to-herdr-agent.sh" %s'
+desc = "把选中或悬停的文件路径送到同标签页的 Herdr agent"
+
 [mgr]
 keymap = [
 	{ on = "C", run = "plugin compress", desc = "Compress selected files" },

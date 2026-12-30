@@ -199,6 +199,9 @@ foot 的 `themes/noctalia` 与 `foot.ini` 的 include 行、umbriel 的 `noctali
 - 程序自己往这些目录里写的东西会**直接出现在仓库里**。最典型的是 `ya pack` 装的
   `dotfiles/yazi/{flavors,plugins}`、noctalia 渲染的主题文件，`git status` 里会多出未跟踪/已修改文件，
   要不要提交由你决定（`.gitignore` 只挡敏感文件，不挡这些）。
+- Herdr 的 `Alt+E` 保留普通 Yazi 浮窗，不绑定 `ray.yazi-agent.open` 分屏动作。桥接插件用
+  `herdr plugin install timofey-TK/herdr-yazi-agent` 单独安装；Yazi 的 `Ctrl+L` 通过
+  `send-to-herdr-agent.sh` 查当前插件目录，并用浮窗启动时的标签页定位 agent。只填入路径，不发送回车。
 - `~/.config/<app>` 这个路径本身是**符号链接**，不要以为在仓库外新建同名文件能覆盖它；
   改动一律落在 `dotfiles/` 里。
 
