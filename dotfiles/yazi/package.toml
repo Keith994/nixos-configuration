@@ -5,22 +5,22 @@ hash = "3c66d95bf63fa16178e98967fbae9429"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:full-border"
-rev = "1ef5fe0"
+rev = "67cefda"
 hash = "17ebde15c4349f90aedbc45984b98db2"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:jump-to-char"
-rev = "1ef5fe0"
-hash = "7a4b4237223aaa94e589d1c01a23542a"
+rev = "67cefda"
+hash = "7a56c8db733207efcf64d1fe6061c33b"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:git"
-rev = "1ef5fe0"
+rev = "67cefda"
 hash = "347cc6b190eb0c2fd60513cc7ae37412"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-enter"
-rev = "1ef5fe0"
+rev = "67cefda"
 hash = "187cc58ba7ac3befd49c342129e6f1b6"
 
 [[plugin.deps]]
@@ -30,12 +30,12 @@ hash = "50da29476e744dba37d77fb209328fd1"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:toggle-pane"
-rev = "1ef5fe0"
+rev = "67cefda"
 hash = "5b2fbef7d1513ce38ff72623a071a5e"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:diff"
-rev = "1ef5fe0"
+rev = "67cefda"
 hash = "14558d2829c0aa05e99c57de8f74d199"
 
 [[plugin.deps]]
@@ -45,13 +45,13 @@ hash = "17246f742f90f20099c7bb6aaf8c27e2"
 
 [[plugin.deps]]
 use = "Rolv-Apneseth/starship"
-rev = "ea92cf4"
-hash = "9776f378459072b6c2875eae5addc49d"
+rev = "db3526e"
+hash = "31bd1e023226858a6dbb683b54eff1ba"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:compress"
-rev = "1ef5fe0"
-hash = "e360c7d4f40ecd5d4926dd8f5bca4774"
+rev = "67cefda"
+hash = "9e0e5dfccea66480c9d4e085c326e34b"
 
 [flavor]
 deps = []
