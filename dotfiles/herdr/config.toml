@@ -28,19 +28,21 @@ resize_pane_left = "alt+left"
 resize_pane_right = "alt+right"
 # resize_pane_up = "alt+up" # 留给 Pi 恢复排队消息
 resize_pane_down = "alt+down"
-next_workspace = "alt+shift+j"     # optional, unset by default
-previous_agent = "alt+shift+k"     # optional, unset by default
+next_workspace = ["ctrl+alt+n", "alt+shift+j"]
+previous_workspace = "ctrl+alt+p"
+next_agent = "ctrl+alt+j"
+previous_agent = "ctrl+alt+k"
 reload_config  = "prefix+r"
 
 # 沿用终端的 ANSI 色板，尽量贴近现有主题。
 [theme]
-name = "terminal"
+name = "rose-pine"
 
 auto_switch = false
 
 [ui]
 prompt_new_tab_name = false
-sidebar_width = 26
+sidebar_width = 32
 pane_borders = false
 tab_bar_right = [
   { type = "zoom"},
@@ -49,9 +51,16 @@ tab_bar_right = [
 ]
 tab_bar_right_separator = " · "
 
-[ui.sidebar.agents.rows_by_agent]
+status_indicators = "symbols"
+# [ui.sidebar.agents.rows_by_agent]
 # Pi 有后台子任务时，在 Agent 侧栏显示 ⏳N。
-pi = [["state_icon", "machine", "workspace", "tab"], ["agent", "$title-suffix"]]
+# pi = [["state_icon", "machine", "workspace", "tab"], ["agent", "$title-suffix"]]
+
+[ui.sidebar.agents.rows_by_agent]
+  pi = [
+    ["state_icon", "agent", "$title-suffix", "workspace"],
+    ["tab"],
+  ]
 
 [ui.sidebar.spaces]
 rows = [
@@ -103,13 +112,6 @@ type = "plugin_action"
 command = "persiyanov.reviewr.toggle"
 description = "Code review"
 
-# 全局模糊搜索
-[[keys.command]]
-key = "alt+N"
-type = "plugin_action"
-command = "herdr-navigator.open"
-description = "Navigator"
-
 # 项目管理
 [[keys.command]]
 key = "alt+p"
@@ -123,9 +125,3 @@ key = "alt+a"
 type = "plugin_action"
 command = "cloudmanic.herdr-plus.quick-actions"
 description = "Quick actions"
-
-[[keys.command]]
-key = "prefix+shift+s"
-type = "plugin_action"
-command = "herdr-ssh-manager.open-picker"
-description = "SSH connections"

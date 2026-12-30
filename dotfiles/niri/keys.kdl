@@ -118,7 +118,8 @@ binds {
     // ── 锁屏 / 电源 ───────────────────────────────────────────
     Ctrl+Alt+L hotkey-overlay-title="Lock Screen" { spawn-sh "~/.config/niri/scripts/lock.sh"; }
     Ctrl+Alt+Delete hotkey-overlay-title="Power Menu" { spawn-sh "noctalia msg panel-toggle session"; }
-    Ctrl+Alt+P { power-off-monitors; }
+    // Ctrl+Alt+P 留给 Herdr 切回上一个工作区。
+    Ctrl+Alt+Shift+P { power-off-monitors; }
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
     // ── 切换或启动应用 ────────────────────────────────────────

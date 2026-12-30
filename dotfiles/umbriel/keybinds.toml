@@ -157,8 +157,8 @@
 # niri: ~/.config/niri/scripts/lock.sh（已移植到 ~/.config/umbriel/scripts/lock.sh）
 "Ctrl+Alt+L" = "spawn ~/.config/umbriel/scripts/lock.sh"
 "Ctrl+Alt+Delete" = "spawn noctalia msg panel-toggle session"
-# niri: power-off-monitors
-"Ctrl+Alt+P" = "dpms-off"
+# Ctrl+Alt+P 留给 Herdr 切回上一个工作区。
+"Ctrl+Alt+Shift+P" = "dpms-off"
 # niri 的 Mod+Escape 是 toggle-keyboard-shortcuts-inhibit，umbriel 没有这个动作；
 # 这里改成 umbriel 内置的退出会话（带确认框）——测试会话得有个顺手退出键。
 # 注意：锁屏状态下 session-quit 会直接退出，不再确认。
