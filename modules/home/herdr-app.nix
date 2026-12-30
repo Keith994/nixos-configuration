@@ -65,7 +65,38 @@ let
       platforms = [ "x86_64-linux" ];
     };
   });
+
+  # Automations 面板从 PATH 调用 CLI；这里只装官方静态二进制，不启用调度服务。
+  herdr-automations = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "herdr-automations";
+    version = "0.15.0";
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/DnzzL/herdr-automations/releases/download/v${finalAttrs.version}/herdr-automations_linux_amd64";
+      hash = "sha256-ilkz+CzLeqnA14vxmIcPOnRx7X4OOojH4c7A34oomgg=";
+    };
+
+    dontUnpack = true;
+    dontBuild = true;
+
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 "$src" "$out/bin/herdr-automations"
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Scheduled tasks for coding agents in Herdr";
+      homepage = "https://github.com/DnzzL/herdr-automations";
+      license = pkgs.lib.licenses.mit;
+      mainProgram = "herdr-automations";
+      platforms = [ "x86_64-linux" ];
+    };
+  });
 in
 {
-  home.packages = [ herdr-app ];
+  home.packages = [
+    herdr-app
+    herdr-automations
+  ];
 }
