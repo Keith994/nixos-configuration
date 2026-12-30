@@ -34,7 +34,7 @@ in
   # opencode（anomalyco/opencode）：终端与桌面 AI 编码代理。
   #
   # 包取上游官方 flake 的 `packages.<system>.opencode`（输入在 flake.nix 里，用 tag v2.4.5）。
-  # 这套写法与 ghostty.nix / yazi.nix / tmux.nix(herdr) 完全一致：`inputs` 由 flake.nix 的
+  # 与 ghostty.nix / tmux.nix（Herdr）一样，`inputs` 由 flake.nix 的
   # home-manager.extraSpecialArgs 传进来，这里直接取上游 flake 的 outputs。
   # 沿用上游包，仅覆盖 node_modules 的固定输出哈希；该哈希来自本次构建的 got 值，
   # 不能单凭它证明依赖内容可信。其余构建依赖仍使用上游 flake 自己的 nixpkgs。

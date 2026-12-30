@@ -46,9 +46,6 @@
     # substituter / public key 配在 modules/nixos/base.nix，接线在 modules/home/ghostty.nix。
     ghostty.url = "github:ghostty-org/ghostty";
 
-    # Yazi 固定上游发布版，避免随系统 nixpkgs 升级而改变版本。
-    yazi.url = "github:sxyazi/yazi/v26.8.15";
-
     # Herdr 使用官方 flake 的独立依赖；通过 nix flake update herdr 手动更新。
     herdr.url = "github:herdrdev/herdr";
 

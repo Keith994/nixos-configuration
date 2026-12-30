@@ -140,7 +140,7 @@ nixfmt <file.nix>
 | `tmux.nix` | tmux，配置用 `builtins.readFile ../../dotfiles/tmux/tmux.conf` |
 | `rex.nix` | Rex Server 在 `flake.nix` 固定官方预览版，由 Home Manager 以当前用户运行，只监听本机 Unix socket；Rex Rune 固定上游 x86_64 发布 tarball（`autoPatchelfHook`），CLI 和桌面入口均走 `rex-rune` wrapper，仅对该客户端移除 `WAYLAND_DISPLAY` / `WAYLAND_SOCKET`，用 XWayland 绕过原生 Wayland 下 Nvim 普通按键被当作粘贴的问题。生效用 `nr`；更新服务端先改 flake URL 再跑 `nu rex`，更新客户端改 `version` 和 `hash`。 |
 | `media.nix` | 看图 / 标注 / 播放一组：`pkgs.mpv.override`（挂 `mpvScripts.mpris`，让 noctalia 的媒体组件/媒体键能看到它）+ `dotfiles/mpv/{mpv.conf,input.conf}` 两个**单文件** out-of-store 软链（不整目录链：mpv 往 `~/.config/mpv/watch_later/` 写进度）；`programs.imv`（深色底 + 浮层 + vim 的 `n`/`N` 翻图。**没**配默认打开方式：`~/.config/mimeapps.list` 是仓库外的手工文件，要改直接 `xdg-mime default imv.desktop image/png`）；`programs.satty`（截图标注，只打开已有图片）+ `wl-clipboard`（satty 的 `copy-command` 要 `wl-copy`，顺便给终端用）—— `Mod+Shift+A` 走 `dotfiles/niri/scripts/satty-last.sh` 标注最新一张截图（见第 8 节第 5 条）；`pkgs.mpvpaper` + `pkgs.procps`（视频壁纸，手动开关，见第 8 节第 20 条） |
-| `yazi.nix` | yazi + 预览依赖；整个 `dotfiles/yazi` 目录 out-of-store 软链（`ya pack` 装的东西会直接落进仓库，见第 5 节） |
+| `yazi.nix` | 打包官方 Linux x86_64 musl 预编译版（含 `yazi` 和 `ya`），保留预览依赖。升版改 `version` 和归档的 SHA-256 `hash` 后 rebuild，不编译 Rust，也不用更新 `flake.lock`。`dotfiles/yazi` 仍为整目录 out-of-store 软链（`ya pkg` 装的东西直接落进仓库，见第 5 节）。 |
 | `niri.nix` | 整个 `dotfiles/niri` 目录 out-of-store 软链（noctalia 的 niri 模板要往这个目录写 `noctalia.kdl` 和 include 行，见第 5 节） |
 | `umbriel.nix` | `~/.config/umbriel` → `dotfiles/umbriel` 整目录 out-of-store 软链（noctalia 会写 `noctalia.toml`）；刻意不 import 上游 `homeModules.default`（见第 8 节第 33 条） |
 | `noctalia.nix` | `inputs.noctalia` 的 `programs.noctalia` 模块 + `dotfiles/noctalia/config.toml`（构建期 validate，见第 8 节第 14 条） |
