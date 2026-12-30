@@ -38,6 +38,7 @@
     # opencode（anomalyco/opencode）：包取上游官方 flake（packages.<system>.opencode），
     # 不走 nixpkgs —— 上游把 bun 依赖固化在 nix/hashes.json 里，见 modules/home/ai/opencode.nix。
     ../../modules/home/ai/opencode.nix
+    ../../modules/home/ai/skillshare.nix
     ../../modules/home/browsers.nix
     ../../modules/home/apps.nix
     # t3code / FlClash 暂时不装：FlClash 由下面的 Clash Party 取代，两者的内置自动更新
